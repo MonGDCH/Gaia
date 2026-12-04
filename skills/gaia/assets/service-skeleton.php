@@ -29,4 +29,16 @@ class {{NAME}}Service
     {
         $this->config = array_merge($this->config, \mon\env\Config::instance()->get('{{CONFIG_KEY}}', []));
     }
+
+    /**
+     * 示例业务方法（换成真实业务逻辑）
+     *
+     * @param string $param 参数
+     * @return array
+     */
+    public function doSomething(string $param): array
+    {
+        // TODO: 跨表编排、外部能力封装等业务逻辑
+        return ['param' => $param];
+    }
 }

@@ -8,10 +8,10 @@
  * 检查项：
  * - declare(strict_types=1) 是否存在
  * - 命名空间与目录是否匹配（app/ 目录下）
- * - Service 类是否使用 Instance trait
+ * - Service 类是否使用 Instance trait（推荐项，仅告警不阻断）
  * - Process 类 $processConfig 是否存在、是否误加类型、listen 是否为空
  * - Command/Process 的 $defaultName 等静态属性是否误加类型（父类均无类型）
- * - Process 是否误定义 onWorkerStop 方法（框架启动时会立即调用同名方法）
+ * - Process 的 onWorkerStop 用法是否正确（类上方法或 onWorkerStart 中闭包，二选一）
  * - Process 是否已在 AppCommand 注册
  * - 是否修改 $GLOBALS（常驻内存红线）
  */
@@ -121,8 +121,8 @@ if (is_dir($serviceDir)) {
         $name = basename($file);
         $content = file_get_contents($file);
         if (strpos($content, 'use mon\\util\\Instance') === false && strpos($content, 'use Instance') === false) {
-            echo "  ❌ Missing Instance trait: app/service/$name" . PHP_EOL;
-            $errors++;
+            echo "  ⚠️  Not using Instance trait (recommended, optional): app/service/$name" . PHP_EOL;
+            $warnings++;
         } else {
             echo "  ✅ $name" . PHP_EOL;
         }

@@ -134,7 +134,7 @@ class RedisService
             }
 
             // 是否启用保活机制
-            if ($config['ping'] > 0 && !defined('IN_FPM') && class_exists(Timer::class)) {
+            if ($config['ping'] > 0 && defined('IN_WORKERMAN') && class_exists(Timer::class)) {
                 $this->keep($key, $config['ping']);
             }
         }
@@ -512,7 +512,7 @@ class RedisService
      * 获取hash表多个字段值。
      *
      * @param string $key  键
-     * @param array|string $value 值，string则以','号分隔字段
+     * @param array|string $field 字段，string则以','号分隔字段
      * @return array|bool
      */
     public function hMget($key, $field)
@@ -789,18 +789,6 @@ class RedisService
     }
 
     /**
-     * 根据索引值返回指定KEY-LIST中的元素，0为第一个
-     *
-     * @param  string  $key   键
-     * @param  integer $index 值
-     * @return string|false
-     */
-    public function lGet($key, $index)
-    {
-        return $this->getRedis()->lGet($key, $index);
-    }
-
-    /**
      * 设定队列中指定index的值。
      * 
      * @param string  $key   键
@@ -1043,7 +1031,7 @@ class RedisService
      * 给当前集合添加一个元素，如果value已经存在，会更新order的值。
      * 
      * @param string $key   键
-     * @param string $order 序号
+     * @param array|float $order 序号
      * @param string $value 值
      * @return boolean
      */
@@ -1053,27 +1041,15 @@ class RedisService
     }
 
     /**
-     * 从有序集合中删除指定的成员
-     *
-     * @param  string $key   键
-     * @param  string $value 值
-     * @return boolean
-     */
-    public function zDelete($key, $value)
-    {
-        return $this->getRedis()->zDelete($key, $value);
-    }
-
-    /**
      * 删除值为value的元素
      * 
      * @param string $key   键
      * @param string $value 值
      * @return boolean
      */
-    public function zRem($key, $value)
+    public function zRem($key, ...$value)
     {
-        return $this->getRedis()->zRem($key, $value);
+        return $this->getRedis()->zRem($key, ...$value);
     }
 
     /**
@@ -1226,17 +1202,6 @@ class RedisService
     }
 
     /**
-     * 返回集合元素个数。
-     *
-     * @param  string $key 键
-     * @return integer
-     */
-    public function zSize($key)
-    {
-        return $this->getRedis()->zSize($key);
-    }
-
-    /**
      * 将key对应的有序集合中member元素的scroe加上increment，increment可以为负数
      * 如果指定的member不存在，那么将会添加该元素，并且其score的初始值为increment。
      * 如果key不存在，那么将会创建一个新的有序列表，其中包含member这一唯一的元素。
@@ -1332,7 +1297,7 @@ class RedisService
     /**
      * 订阅频道
      *
-     * @param  string $key      订阅的频道名，可字符串，可数组
+     * @param  array|string $key      订阅的频道名，可字符串，可数组
      * @param  mixed  $callback 回调函数，function($redis, $chan, $msg){}
      * @return mixed
      */
@@ -1452,16 +1417,6 @@ class RedisService
     public function info()
     {
         return $this->getRedis()->info();
-    }
-
-    /**
-     * 重置状态
-     *
-     * @return boolean
-     */
-    public function resetStat()
-    {
-        return $this->getRedis()->resetStat();
     }
 
     /**

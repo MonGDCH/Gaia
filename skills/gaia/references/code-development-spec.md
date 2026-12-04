@@ -3,6 +3,7 @@
 > 版本：v1.0.0  |  PHP 8.4  |  Workerman  |  PSR-1/2/4/12
 > 目标读者：开发人员、AI Agent、Code Reviewer
 > 核心原则：每条规则必须**可判定、可执行、可复制**
+> 适用范围：本规范只覆盖 **Gaia 框架机制 + 通用编码风格**（目录约定、命名、分层、注释、异常日志、Commit 风格、Workerman 常驻内存红线），可跨项目复用。项目业务规范（模块落位细分、鉴权/RBAC、金额与库存等业务约束、提交闸口）由该项目自带的 skill 维护，冲突时以项目 skill 为准。
 
 ---
 
@@ -20,24 +21,24 @@
 
 ## 1. 项目目录结构图
 
-### 1.1 当前目录结构
+### 1.1 目录结构
 
 ```
-gaia/                                  ← 项目根目录
+项目根目录/                            ← 以实际项目名为准
 ├── app/                               ← 业务代码目录（命名空间前缀 app\）
 │   ├── command/                       ← 自定义 CLI 指令，*Command.php
 │   ├── contract/                      ← 契约层：枚举、接口、业务异常
 │   │   ├── enum/                      ← 枚举（app\contract\enum）
 │   │   ├── exception/                 ← 业务自定义异常，*Exception.php
-│   │   └── interface/                 ← 业务接口（按模块分子目录，如 wms/）
+│   │   └── interface/                 ← 业务接口（按业务模块分子目录）
 │   ├── crontab/                       ← 定时任务，*Task.php，入口方法 handler()
 │   ├── dao/                           ← 数据访问层，*Dao.php（按模块分子目录）
-│   │   └── {product,scm,wms,pda}/     ← 模块 Dao；系统级 Dao 放根目录
+│   │   └── [模块]/                     ← 模块 Dao；系统级 Dao 放根目录
 │   ├── http/                          ← HTTP 接入层
-│   │   ├── controller/                ← admin/、pda/ 分端，再按模块分子目录
-│   │   ├── middleware/                ← 中间件（admin/、pda/ 分端）
-│   │   ├── routes/                    ← 路由定义（index.php、admin.php、pda.php + 模块文件）
-│   │   └── view/                      ← 服务端渲染视图（admin/ 按模块分目录）
+│   │   ├── controller/                ← [端]/（如 admin、pda、api），再按模块分子目录
+│   │   ├── middleware/                ← 中间件（[端] 分端）
+│   │   ├── routes/                    ← 路由定义（index.php、[端].php + 模块子文件）
+│   │   └── view/                      ← 服务端渲染视图（[端]/ 按模块分目录）
 │   ├── process/                       ← 自定义进程（默认空，仅 .gitignore）
 │   ├── queue/                         ← 队列消费者，*Queue.php
 │   ├── service/                       ← 业务服务层，*Service.php
@@ -51,10 +52,10 @@ gaia/                                  ← 项目根目录
 ├── public/                            ← Web 根目录（FPM 模式 index.php、静态资源）
 ├── runtime/                           ← 运行时目录（可写，自动生成）
 ├── support/                           ← 框架支撑层（bootstrap、Plugin、插件发布的进程/中间件）
-├── skills/gaia/                       ← AI 开发技能（SKILL.md、references、assets、scripts）
+├── skills/                            ← AI 开发技能（可选，随项目附带）
 ├── vendor/                            ← Composer 依赖（勿改）
 ├── gaia                               ← CLI 入口脚本（#!/usr/bin/env php）
-├── composer.json / composer.dev.json
+├── composer.json / composer.lock
 ├── .env.example / .gitignore
 └── README.md
 ```
@@ -85,7 +86,7 @@ gaia/                                  ← 项目根目录
 | `runtime/`、`vendor/` | 产物 / 依赖 | — | ❌ 勿手动修改 |
 
 > **命名空间映射**：composer.json 配置 `"": "./"` 作为 PSR-4 根，文件路径即完全限定名，
-> 子目录必须体现在命名空间里：`app/dao/wms/StockDao.php` → `app\dao\wms\StockDao`。
+> 子目录必须体现在命名空间里：`app/dao/[模块]/StockDao.php` → `app\dao\[模块]\StockDao`。
 
 ### 1.3 目录新增规则【强制】
 
@@ -231,12 +232,19 @@ class AppCommand extends Command
 **第 3 步：启动应用**
 
 ```bash
-# Linux 下启动（常驻前台，按 Ctrl+C 停止）
-php gaia app
+# Linux：前台启动（Ctrl+C 停止）
+php gaia app start
 
-# Windows 下启动（自动生成 runtime/gaia/windows/start_*.php 并管理）
+# Linux：守护进程启动 / 停止 / 平滑重载（改代码后必须执行）
+php gaia app start -d
+php gaia app stop
+php gaia app reload
+
+# Windows：Workerman 不支持 start/stop/reload/status 等指令，直接运行即启动
 php gaia app
 ```
+
+> **Windows 热重载**：`Gaia::runWin()` 用 `proc_open` 拉起 `runtime/gaia/windows/start_*.php` 后进入 `while(1)`，每秒调用 `Monitor::checkAllFilesChange()` 扫描配置目录下的 `.php`；文件变更且 `php -l` 通过时执行 `taskkill /F /T /PID` 并重启子进程。所以改代码**不需要** `reload`，停止则只能 `Ctrl+C`。
 
 ### 1.4.5 新增自定义 CLI 指令【推荐】
 
@@ -329,11 +337,11 @@ Worker::onWorkerStart 钩子
 | `app/command/FooCommand.php` | `app\command` |
 | `app/contract/enum/OrderEnum.php` | `app\contract\enum` |
 | `app/contract/exception/StockException.php` | `app\contract\exception` |
-| `app/contract/interface/wms/StockInterface.php` | `app\contract\interface\wms` |
+| `app/contract/interface/[模块]/StockInterface.php` | `app\contract\interface\[模块]` |
 | `app/dao/OrderDao.php` | `app\dao` |
-| `app/dao/wms/StockDao.php` | `app\dao\wms` |
-| `app/http/controller/admin/UserController.php` | `app\http\controller\admin` |
-| `app/http/middleware/admin/LoginMiddleware.php` | `app\http\middleware\admin` |
+| `app/dao/[模块]/StockDao.php` | `app\dao\[模块]` |
+| `app/http/controller/[端]/UserController.php` | `app\http\controller\[端]` |
+| `app/http/middleware/[端]/LoginMiddleware.php` | `app\http\middleware\[端]` |
 | `app/process/BarProcess.php` | `app\process` |
 | `app/queue/OrderQueue.php` | `app\queue` |
 | `app/service/BazService.php` | `app\service` |
@@ -429,7 +437,7 @@ protected $_keeps = [];       // 下划线前缀（类属性禁止）
 **常量命名**（类内 const）【强制】：UPPER_SNAKE_CASE。
 
 ```php
-// ✅ 正例（LockService 中的实际代码）
+// ✅ 正例（方法命名）
 const MARK = 'MON_LOCK:';
 const HASH_ALL_COUNT_KEY_PREFIX = 'HT_LOCK:';
 const HASH_ALL_COUNT_FIELD_PREFIX = 'CNT:';
@@ -463,7 +471,7 @@ config/
 
 ### 2.6 数据库表/字段命名【推荐】
 
-> Gaia 当前未引入数据库层，此节标注「待补充」。若引入 MySQL/SQLite，约定如下：
+> Gaia 本体不含数据库层，业务项目通常通过 think-orm 插件接入 MySQL；约定如下（推荐）：
 
 - 表名：`snake_case`，如 `user_order`、`sys_config`
 - 字段名：`snake_case`，主键 `id`，时间戳 `created_at` / `updated_at`
@@ -493,12 +501,13 @@ Gaia 采用**接入层 → 业务层 → 数据层 + 契约层**的分层模型�
 └──────────────────────────────────────────────────────┘
 ```
 
-**依赖方向**：上层 → 下层（单向），禁止反向依赖、禁止同层循环依赖。
+**依赖方向**：只允许向下调用（controller / command / process / crontab / queue → service / dao / model → Db），禁止反向依赖、禁止同层循环依赖。Controller **可以**直接调 Dao / Model / Service，不强制经 Service 中转。
 
 ```
-http/controller ─┐
-http/middleware ─┼─► service ──► dao ──► Db
-command ─────────┤                 └──► validate
+http/controller ─┬─► service ──► dao ──► Db
+                 ├─► dao（单表 CRUD 直连）
+                 └─► model / validate
+command ─────────┤
 process ─────────┤
 crontab / queue ─┘
         ↓
@@ -512,7 +521,7 @@ crontab / queue ─┘
 | 项 | 规则 |
 |----|------|
 | 路由位置 | `app/http/routes/*.php`；`support/http/Route.php` 只做 `Route::load(APP_PATH . '/http/routes')` |
-| 路由拆分 | 按端分文件（`index.php`、`admin.php`、`pda.php`），端内再按模块分子文件（`admin/product.php`） |
+| 路由拆分 | 按端分文件（`index.php`、`[端].php`），端内再按模块分子文件（如 `admin/[模块].php`） |
 | 控制器 | `app/http/controller/[端]/[模块]/XxxController.php`，继承 `support\http\Controller` |
 | 响应 | 统一用基类 `success()` / `error()` / `text()` / `json()` / `download()` / `fetch()` |
 | 视图 | `app/http/view/[端]/[模块]/`，`support/http/extends/Template.php` 的 `$view_path` 指向该目录 |
@@ -533,7 +542,7 @@ crontab / queue ─┘
 
 | 目录 | 内容 | 规则 |
 |------|------|------|
-| `app/contract/enum/` | 原生 `enum` | 带 `text()` 等描述方法，禁止散落魔法数字 |
+| `app/contract/enum/` | 纯 `enum`（**不声明** backing type） | 实现 `app\contract\interface\EnumTransform` 的 `value()` / `text()`；禁止 `enum XxxEnum: int` 后用 `$case->value`；禁止散落魔法数字 |
 | `app/contract/exception/` | 业务异常 | 继承内置异常或 `mon\http\exception\BusinessException`，消息带上下文 |
 | `app/contract/interface/` | 业务接口 | 按模块分子目录；实现类放 `app/service/` 或 `app/dao/` |
 
@@ -541,17 +550,17 @@ crontab / queue ─┘
 
 ### 3.2 Service 层【强制】
 
-**规则**：所有业务逻辑必须封装在 `app/service/` 下的 Service 类中。Service 类**必须**使用 `mon\util\Instance` trait 实现单例。
+**规则**：跨表编排、多 Dao 组合、外部能力封装必须封装在 `app/service/` 下的 Service 类中；单表 CRUD 允许 controller 直接调用 Dao。Service 类**优先**使用 `mon\util\Instance` trait 实现单例（不强制；确需每次新建实例时可不使用）。
 
 ```php
-// ✅ 正例（RedisService 中的实际代码）
+// ✅ 正例（Service 单例）
 namespace app\service;
 
 use mon\util\Instance;
 
 class RedisService
 {
-    use Instance;  // ← 强制
+    use Instance;  // ← 优先使用（不强制）
 
     protected function __construct()
     {
@@ -617,7 +626,7 @@ class WorkerProcess extends Process
 **规则**：所有 CLI 指令类**必须**继承 `mon\console\Command`，且类名以 `Command` 结尾。
 
 ```php
-// ✅ 正例（AppCommand 中的实际代码）
+// ✅ 正例（Command 类）
 namespace app\command;
 
 use mon\console\Command;
@@ -739,7 +748,7 @@ public function onWorkerStart(Worker $worker)
     };
 }
 
-// ❌ 反例 1：在 Process 类中定义 onWorkerStop() 方法——框架会在启动时同步立即调用它（非关闭钩子）
+// ✅ 也可以在类上直接定义 onWorkerStop(Worker $worker): void，框架会绑定为关闭回调（与闭包二选一）
 // ❌ 反例 2：依赖操作系统超时自动断开（进程常驻可能持续数天）
 ```
 
@@ -788,10 +797,10 @@ namespace app\service;
 
 | 类型 | 单行最大字符数 | 单文件最大行数 |
 |------|---------------|---------------|
-| PHP 文件 | 120 | 500 行（RedisService 例外，已超出，建议拆分） |
+| PHP 文件 | 120 | 500 行 |
 | 配置文件 | 无限制 | 200 行 |
 
-**RedisService 现状**：1767 行，远超限制。建议后续按 Redis 数据类型拆分为 `RedisStringTrait` / `RedisHashTrait` / `RedisListTrait` 等。标注「待补充」。
+**超限处理**：确有必要的超长文件（如聚合了大量协议命令的 Service）需在 PR 说明理由，并规划按职责/数据类型拆分（如拆成多个 Trait）。
 
 **工具检查**：PHP-CS-Fixer `line_length`、SonarQube 文件行数规则
 
@@ -965,7 +974,7 @@ namespace app\service;     // ← 第 4 行（空行分隔）
 | 配置文件读取失败 | `RuntimeException` |
 | 文件/目录不存在 | `RuntimeException`（或 `FileNotFoundException`，PHP 8.1+） |
 
-**正例**（来自 RedisService 和 LockService 的实际代码）：
+**正例**：
 
 ```php
 // RedisService
@@ -1035,7 +1044,7 @@ try {
 try {
     $this->doSomething();
 } catch (Throwable $e) {
-    Logger::error('doSomething failed');  // 日志了但没 throw → 进程继续运行但状态可能不一致
+    Logger::instance()->channel()->error('doSomething failed, id=' . $id);  // 日志了但没 throw → 进程继续运行但状态可能不一致
 }
 ```
 
@@ -1052,7 +1061,7 @@ class WorkerProcess extends Process
             $result = RedisService::instance()->get('key');
             $connection->send($result);
         } catch (Throwable $e) {
-            Logger::channel()->error('onMessage failed', ['data' => $data, 'error' => $e->getMessage()]);
+            Logger::instance()->channel()->error('onMessage failed, data=' . json_encode($data) . ', error=' . $e->getMessage());
             $connection->close();  // 关闭连接而非让异常冒泡到 Worker
         }
     }
@@ -1065,19 +1074,17 @@ class WorkerProcess extends Process
 
 ### 5.3 日志使用规范【强制】
 
-**规则**：统一使用 `mon\log\Logger` 或其静态代理，禁止直接 `file_put_contents` 写日志。
+**规则**：统一使用 `mon\log\Logger::instance()->channel()`（`channel()` 不传参走默认通道，上下文用字符串拼接）；静态代理 `Logger::info('msg', [...])` 虽然可用（`__callStatic`），但不要与实例式混用；禁止 `file_put_contents` / `echo` 写业务日志。
 
 ```php
-// ✅ 正例 1：通过通道实例调用
+// ✅ 正例：统一实例式（channel() 不传参使用默认通道，上下文用字符串拼接）
 use mon\log\Logger;
 
-Logger::instance()->channel('default')->info('Redis连接成功', ['host' => '127.0.0.1']);
-Logger::instance()->channel('default')->error('加锁失败', ['lock_key' => $lock_key]);
+Logger::instance()->channel()->info('Redis连接成功, host=' . $host . ', port=' . $port);
+Logger::instance()->channel()->error('加锁失败, lock_key=' . $lock_key);
+Logger::instance()->channel()->debug('tryExecCommand, config=' . json_encode($config));
 
-// ✅ 正例 2：静态代理（__callStatic 实现）
-Logger::info('Redis连接成功', ['host' => '127.0.0.1']);
-Logger::error('加锁失败', ['lock_key' => $lock_key]);
-Logger::debug('tryExecCommand', ['config' => $config, 'command' => $command]);
+// ⚠️ 静态代理 Logger::info('msg', ['k' => 'v']) 可用（__callStatic），但项目内统一用上面的写法
 
 // ❌ 反例 1：直接写文件
 file_put_contents(RUNTIME_PATH . '/log/error.log', $e->getMessage() . PHP_EOL, FILE_APPEND);
@@ -1090,16 +1097,16 @@ echo 'error: ' . $e->getMessage();  // 应使用 Logger
 
 | 级别 | 使用场景 |
 |------|----------|
-| `Logger::emergency` | 系统不可用（Redis 全部断连、磁盘满） |
-| `Logger::alert` | 需要立即修复的状态（进程数异常） |
-| `Logger::critical` | 严重但非致命错误 |
-| `Logger::error` | 业务操作失败（加锁失败、连接断开重试次数耗尽） |
-| `Logger::warning` | 非预期但可继续运行的状态（连接已存在、配置使用默认值） |
-| `Logger::notice` | 正常但值得记录的事件（进程启动、配置变更） |
-| `Logger::info` | 关键业务流程节点 |
-| `Logger::debug` | 调试信息（生产环境关闭 trace） |
+| `emergency` | 系统不可用（Redis 全部断连、磁盘满） |
+| `alert` | 需要立即修复的状态（进程数异常） |
+| `critical` | 严重但非致命错误 |
+| `error` | 业务操作失败（加锁失败、连接断开重试次数耗尽） |
+| `warning` | 非预期但可继续运行的状态（连接已存在、配置使用默认值） |
+| `notice` | 正常但值得记录的事件（进程启动、配置变更） |
+| `info` | 关键业务流程节点 |
+| `debug` | 调试信息（生产环境关闭 trace） |
 
-**配置文件**（来自 `config/log.php` 实际代码）：
+**配置文件示例**：
 
 ```php
 return [
@@ -1135,8 +1142,8 @@ return [
 
 ### 5.4 资源清理规范【强制】
 
-> ⚠️ **框架陷阱**：gaia-framework 1.2.x 中，Process 类的 `onWorkerStop()` 方法会在进程**启动时**被框架同步立即调用（`Gaia::bindWorker()` 在执行完 `onWorkerStart` 后直接调用它），**它不是进程关闭钩子**。
-> 禁止在 Process 类中定义 `onWorkerStop()` 方法承载清理逻辑。正确做法：在 `onWorkerStart()` 中显式注册 `$worker->onWorkerStop` 闭包（框架不会覆盖它，Workerman 进程退出时真正调用）。
+> ✅ **框架行为（gaia-framework 1.2.7 实码）**：`Gaia::bindWorker()` 依次执行「绑定 `onConnect`/`onMessage` 等回调 → 调用 `onWorkerStart()` → 若类上存在 `onWorkerStop()` 方法则绑定为 `$worker->onWorkerStop`」。因此在 Process 类上定义 `onWorkerStop(Worker $worker): void` 是合法且推荐的写法，进程退出时会被真正调用。
+> ⚠️ 类上定义 `onWorkerStop()` 方法与在 `onWorkerStart()` 里注册 `$worker->onWorkerStop` 闭包**只能二选一**：同时存在时，`bindWorker` 的方法绑定会覆盖闭包。
 
 进程退出前，以下资源**必须**在 `$worker->onWorkerStop` 闭包中主动释放：
 
@@ -1171,7 +1178,7 @@ public function onWorkerStart(Worker $worker): void
     };
 }
 
-// ❌ 反例 1：在 Process 类中定义 onWorkerStop() 方法——框架启动时会立即调用它，Timer 刚注册就被删除
+// ✅ 也可在类上定义 onWorkerStop(Worker $worker): void（框架会绑定为关闭回调，与闭包二选一）
 // ❌ 反例 2：依赖 Worker 进程退出时操作系统自动释放
 // 常驻内存可能运行数天，连接池会持续增长
 ```
@@ -1282,15 +1289,15 @@ main ─────────────────────────
 - [ ] 所有业务文件都在 `app/` 下，未在 `support/` 新增业务代码
 - [ ] 文件落位正确：Controller→`app/http/controller/[端]/`、Dao→`app/dao/[模块]/`、Validate→`app/validate/`、Enum/Exception→`app/contract/`
 - [ ] 命名空间与目录层级完全一致（含模块子目录）
-- [ ] 依赖方向单向：`controller/middleware/command/process/crontab/queue → service → dao → Db`，无反向依赖
+- [ ] 依赖方向无反向：controller 可直连 service / dao / model；dao 不依赖 service，service 不依赖 http/* 与 process
 - [ ] 路由定义在 `app/http/routes/*.php`，`support/http/Route.php` 仅做 `Route::load()`
 - [ ] 控制器继承 `support\http\Controller`，响应使用基类方法，未直接写 SQL/Redis
 - [ ] Dao 继承 `mon\thinkORM\Dao` 且 `use Instance`，列表筛选抽成 `queryScope()`
-- [ ] Service 类在 `app/service/` 下，默认使用 `use Instance` 单例
+- [ ] Service 类在 `app/service/` 下，优先使用 `use Instance` 单例（不强制）
 - [ ] Service 未反向依赖 Command / Controller / Process
 - [ ] Process 类在 `app/process/` 下，继承 `gaia\Process`，有无类型的 `static::$processConfig`（加类型会 Fatal Error）
 - [ ] Process 类的 `$processConfig['listen']` 不为空（脚手架默认空字符串会导致无法绑定端口）
-- [ ] Process 类未定义 `onWorkerStop()` 方法（框架启动时会同步调用它）
+- [ ] 关闭清理写在类上的 `onWorkerStop()` 方法或 `onWorkerStart` 中的 `$worker->onWorkerStop` 闭包（二者不混用）
 - [ ] 新增 Process 类已在 `AppCommand::$process` 数组中注册（否则 `php gaia app` 不会启动它）
 - [ ] 未同时用 `bin/xxx.php` 启动同一个进程（避免端口冲突）
 - [ ] Command 类的 `$defaultName` / `$defaultDescription` / `$defaultGroup` 为无类型声明（父类均无类型）
@@ -1302,7 +1309,7 @@ main ─────────────────────────
 ### 7.3 Workerman 常驻内存红线
 
 - [ ] Timer 有保存 ID；重复注册前先 `Timer::del` 旧 ID
-- [ ] 关闭清理通过 `onWorkerStart` 中注册的 `$worker->onWorkerStop` 闭包实现，未定义 `onWorkerStop()` 方法
+- [ ] 关闭清理有且只有入口：类上的 `onWorkerStop()` 方法或 `onWorkerStart` 中的闭包，Timer 与长连接均已释放
 - [ ] Redis/MySQL 长连接有保活或在关闭钩子中关闭
 - [ ] 无静态属性累积请求状态（如 `self::$count++`）
 - [ ] Process 的回调方法（`onMessage` / `onConnect` 等）外层有 try-catch
@@ -1314,7 +1321,7 @@ main ─────────────────────────
 - [ ] 异常消息包含足够上下文（键名、配置值等）
 - [ ] catch 块精确捕获，非预期异常必须 `throw $e`
 - [ ] 无静默吞异常（catch 后既不日志也不 throw）
-- [ ] 日志统一用 `Logger::info/error/warning`，无 `file_put_contents` 或 `echo` 写日志
+- [ ] 日志统一用 `Logger::instance()->channel()->info/error/warning('msg' . $ctx)`，无 `file_put_contents` 或 `echo` 写日志
 - [ ] 日志级别正确使用（error 级用于业务失败，debug 级生产关闭）
 
 ### 7.5 安全性

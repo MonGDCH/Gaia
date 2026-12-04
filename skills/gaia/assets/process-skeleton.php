@@ -6,6 +6,7 @@ namespace app\process;
 use gaia\Process;
 use Workerman\Worker;
 use Workerman\Timer;
+use mon\log\Logger;
 use gaia\interfaces\ProcessInterface;
 
 /**
@@ -47,11 +48,15 @@ class {{NAME}}Process extends Process implements ProcessInterface
      */
     public function onWorkerStart(Worker $worker): void
     {
+        Logger::instance()->channel()->info('{{NAME}} 进程启动, worker_id=' . $worker->id);
+
         // TODO: 注册 Timer 等初始化
         // $this->timerIds['xxx'] = Timer::add(1, function () { ... });
 
-        // ✅ 进程关闭钩子必须在此注册（禁止定义 onWorkerStop 方法，框架启动时会立即调用同名方法）
+        // ✅ 关闭清理：闭包写法（也可改为类上定义 onWorkerStop 方法，二选一，勿混用）
         $worker->onWorkerStop = function (Worker $worker) {
+            Logger::instance()->channel()->info('{{NAME}} 进程停止, worker_id=' . $worker->id);
+
             // TODO: 清理 Timer、关闭长连接
             foreach ($this->timerIds as $timerId) {
                 Timer::del($timerId);

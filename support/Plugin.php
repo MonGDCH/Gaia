@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace support;
@@ -109,12 +110,10 @@ class Plugin
                 echo "Create Dir $sontDir\r\n";
             } else {
                 $file = $dest . '/' . $iterator->getSubPathName();
-                if (file_exists($file) && !$overwrite) {
-                    continue;
+                $create = File::copyFile($item, $file, $overwrite);
+                if (!$create) {
+                    throw new \RuntimeException("Copy file {$item} to {$file} failed.");
                 }
-
-                // strict_types 下不能把 SplFileInfo 直接传给 copy()，需取真实路径
-                copy($item->getPathname(), $file);
                 echo "Create File $file\r\n";
             }
         }
@@ -191,12 +190,6 @@ class Plugin
      */
     protected static function init()
     {
-        // Plugin.php in vendor
-        $file = __DIR__ . '/../../../../../support/bootstrap.php';
-        if (is_file($file)) {
-            require_once $file;
-            return;
-        }
         require_once __DIR__ . '/bootstrap.php';
     }
 }

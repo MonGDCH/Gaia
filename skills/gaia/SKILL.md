@@ -72,18 +72,22 @@ description: 为 Gaia Workerman 框架开发 PHP CLI 常驻内存服务 当用�
 | 操作 | 命令 / 步骤 |
 |------|-------------|
 | 查看所有 CLI 指令 | `php gaia` |
+| 启动（前台） | `php gaia app start` |
+| 启动（守护进程） | `php gaia app start -d`（仅 Linux；Windows 为前台运行） |
+| 平滑重载 | `php gaia app reload`（**Linux 改代码后必须执行**；Windows 无此指令，由 Monitor 自动重启，见下方说明） |
+| 停止 / 重启 / 状态 | `php gaia app stop` / `php gaia app restart` / `php gaia app status` |
+| 查看配置 | `php gaia config:get [key.path]` |
+| 查看全部路由 | `php gaia route:show` |
 | 生成进程驱动类 | `php gaia make:process 进程名` → 编辑 `$processConfig['listen']` → 注册到 `AppCommand::$process` |
 | 生成 CLI 指令 | `php gaia make:cmd 指令名` → 自动注册 |
-| 生成 Service 服务 | 手动创建 `app/service/名称Service.php`，使用 `use Instance` 单例 |
-| 启动应用 | `php gaia app` |
-| 查看配置 | `php gaia config:get [key.path]` |
+| 生成 Service 服务 | 手动创建 `app/service/名称Service.php`，**优先** `use Instance` 单例（不强制） |
 | 打包 phar | `php gaia build:phar` |
-| 查看全部路由 | `php gaia route:show` |
-| 统一启动全部进程 | `php gaia app` |
 | 代码规范检查 | `php skills/gaia/scripts/lint.php` |
 | 安装插件 | `composer require mongdch/<插件包名>` |
 | 发布插件资源 | `php gaia vendor:publish <发布命名空间>` |
 | 启动插件服务 | `php bin/<插件>.php start [-d]` |
+
+> **Windows 环境**：Workerman 不支持 `start` / `stop` / `reload` / `status` 等指令。直接运行 `php gaia app` 即启动（效果等同前台 start），框架用 `proc_open` 管理各进程；内置 `gaia\process\Monitor`（`vendor/mongdch/gaia-framework/src/process/Monitor.php`）每秒扫描 `.php` 变更，先 `php -l` 语法检查，通过后 `taskkill` 重启子进程，所以**改代码无需 reload**；要停止则 **`Ctrl+C`** 结束前台进程。
 
 ---
 
@@ -125,16 +129,16 @@ php bin/<插件>.php start [-d]            # 3. 启动（或把进程注册到 A
 │   ├── contract/                   # 契约层：枚举、接口、业务异常
 │   │   ├── enum/                   # 枚举（app\contract\enum）
 │   │   ├── exception/              # 业务自定义异常，*Exception.php
-│   │   └── interface/              # 业务接口（按模块分子目录，如 wms/）
+│   │   └── interface/              # 业务接口（按业务模块分子目录）
 │   ├── crontab/                    # 定时任务，*Task.php，入口方法统一 handler()
 │   ├── dao/                        # 数据访问层，*Dao.php（按业务模块分子目录）
-│   │   ├── product/  scm/  wms/  pda/
+│   │   ├── [模块]/                 # 模块 Dao
 │   │   └── AdminDao.php ...        # 系统级 Dao 放根目录
 │   ├── http/                       # HTTP 接入层
-│   │   ├── controller/             # admin/、pda/ 分端，再按模块分子目录
-│   │   ├── middleware/             # admin/、pda/ 分端
-│   │   ├── routes/                 # 路由定义（index.php、admin.php、pda.php + admin/ 模块文件）
-│   │   └── view/                   # 服务端渲染视图（admin/ 按模块分目录）
+│   │   ├── controller/             # [端]/（如 admin、pda、api），再按模块分子目录
+│   │   ├── middleware/             # 中间件（[端] 分端）
+│   │   ├── routes/                 # 路由定义（index.php、[端].php + 模块子文件）
+│   │   └── view/                   # 服务端渲染视图（[端]/ 按模块分目录）
 │   ├── process/                    # 自定义 Workerman 进程（默认空，仅保留 .gitignore）
 │   ├── queue/                      # 队列消费者，*Queue.php
 │   ├── service/                    # 业务服务层，*Service.php
@@ -146,13 +150,13 @@ php bin/<插件>.php start [-d]            # 3. 启动（或把进程注册到 A
 
 | 要写的东西 | 放哪里 | 说明 |
 |-----------|--------|------|
-| HTTP 接口 | `app/http/controller/[端]/[模块]/XxxController.php` + `app/http/routes/[端].php` | **路由禁止写在 `support/http/Route.php`**，该文件只做 `Route::load(APP_PATH . '/http/routes')` |
+| HTTP 接口 | `app/http/controller/[端]/[模块]/XxxController.php` + `app/http/routes/[端].php` | **路由禁止写在 `support/http/Route.php`**，该文件只做 `Route::load(APP_PATH . '/http/routes')`；端内可按模块再拆子文件，由端路由文件自行加载 |
 | 鉴权/限流/上下文 | `app/http/middleware/[端]/XxxMiddleware.php` | 在 `config/http/middleware.php` 或路由 `group(['middleware' => ...])` 挂载 |
 | 页面模板 | `app/http/view/[端]/[模块]/` | `support/http/extends/Template.php` 的 `$view_path` 指向 `app/http/view/` |
 | SQL / 单表操作 | `app/dao/[模块]/XxxDao.php` | `use Instance`，`XxxDao::instance()` |
 | 入参/数据校验 | `app/validate/[模块]/XxxValidate.php` | 继承 `mon\util\Validate`，定义 `$rule` / `$message` / `$scope` |
 | 跨表业务编排 | `app/service/XxxService.php` | 默认 `use Instance` |
-| 枚举/常量 | `app/contract/enum/XxxEnum.php` | 原生 `enum`，实现 `text()` 等方法 |
+| 枚举/常量 | `app/contract/enum/XxxEnum.php` | 纯 `enum`（无 backing type），实现 `EnumTransform` 的 `value()` / `text()` |
 | 业务异常 | `app/contract/exception/XxxException.php` | 继承内置异常或 `BusinessException` |
 | CLI 指令 | `app/command/XxxCommand.php` | 业务逻辑委托 Service |
 | 常驻进程 | `app/process/XxxProcess.php` | **必须注册到 `AppCommand::$process`** |
@@ -160,7 +164,7 @@ php bin/<插件>.php start [-d]            # 3. 启动（或把进程注册到 A
 | 队列消费者 | `app/queue/XxxQueue.php` | 实现 `ConsumerInterface`，自动扫描 |
 
 > 新增目录层级（如按模块分子目录）时，命名空间必须同步带上子目录：
-> `app/dao/wms/StockDao.php` → `namespace app\dao\wms;`
+> `app/dao/[模块]/StockDao.php` → `namespace app\dao\[模块];`
 
 ---
 
@@ -198,26 +202,27 @@ composer.json 配置 `"": "./"`，文件路径直接对应完全限定名（**�
 | `app/command/CleanCacheCommand.php` | `app\command\CleanCacheCommand` |
 | `app/contract/enum/OrderEnum.php` | `app\contract\enum\OrderEnum` |
 | `app/contract/exception/StockException.php` | `app\contract\exception\StockException` |
-| `app/contract/interface/wms/StockInterface.php` | `app\contract\interface\wms\StockInterface` |
+| `app/contract/interface/[模块]/StockInterface.php` | `app\contract\interface\[模块]\StockInterface` |
 | `app/dao/OrderDao.php` | `app\dao\OrderDao` |
-| `app/dao/wms/StockDao.php` | `app\dao\wms\StockDao` |
-| `app/http/controller/admin/UserController.php` | `app\http\controller\admin\UserController` |
-| `app/http/middleware/admin/LoginMiddleware.php` | `app\http\middleware\admin\LoginMiddleware` |
+| `app/dao/[模块]/StockDao.php` | `app\dao\[模块]\StockDao` |
+| `app/http/controller/[端]/UserController.php` | `app\http\controller\[端]\UserController` |
+| `app/http/middleware/[端]/LoginMiddleware.php` | `app\http\middleware\[端]\LoginMiddleware` |
 | `app/process/WorkerProcess.php` | `app\process\WorkerProcess` |
 | `app/queue/OrderQueue.php` | `app\queue\OrderQueue` |
 | `app/service/OrderService.php` | `app\service\OrderService` |
 | `app/validate/OrderValidate.php` | `app\validate\OrderValidate` |
 | `support/Plugin.php` | `support\Plugin` |
 
-**反例**：`app/dao/wms/StockDao.php` 里写 `namespace app\dao;` ❌（子目录必须体现在命名空间）
+**反例**：`app/dao/[模块]/StockDao.php` 里写 `namespace app\dao;` ❌（子目录必须体现在命名空间）
 
 ### 规则 3：分层依赖方向（单向）【强制】
 
 ```
-http/controller ─┐
-http/middleware ─┼─► service ──► dao ──► think-orm(Db)
-command ─────────┤                 │
-process ─────────┤                 └──► validate
+http/controller ─┬─► service ──► dao ──► think-orm(Db)
+                 ├─► dao（单表 CRUD 可直连）
+                 └─► model / validate
+command ─────────┤
+process ─────────┤
 crontab / queue ─┘
         ↓
      contract（enum / exception / interface，各层均可依赖）
@@ -225,13 +230,15 @@ crontab / queue ─┘
 
 | 分层 | 放什么 | 禁止 |
 |------|--------|------|
-| `http/controller` | 接参、校验、调 Service、返回响应 | 写 SQL、直接操作 Redis |
+| `http/controller` | 接参、校验、调 Service / Dao / Model、返回响应 | 在 controller 内直接写 SQL、直接操作 Redis |
 | `http/middleware` | 鉴权、限流、上下文注入 | 承载业务逻辑 |
 | `service` | 跨 Dao 编排、外部能力封装 | 依赖 controller / process |
 | `dao` | 单表数据访问 + 内置验证器 | 跨表复杂编排 |
 | `validate` | 规则 / 提示 / 场景 | 查库 |
 
-- `Service` 类**默认**使用 `use mon\util\Instance;`（单例）；确需每次新建实例（带请求级状态）时可不使用。
+- `Service` 类**优先**使用 `use mon\util\Instance;`（单例，非强制）；确需每次新建实例（带请求级状态）时可不使用。
+- Controller **可以**直接调用 Dao / Model / Service，不强制经 Service 中转；跨表编排、多 Dao 组合、外部能力封装建议落 Service。
+- 禁止 `dao` 依赖 `service`、禁止 `service` 依赖 `http/*` 或 `process`。
 - `Dao` 类同样 `use Instance`，对外通过 `XxxDao::instance()` 调用。
 - 禁止 `dao` 依赖 `service`、禁止 `service` 依赖 `http/*` 或 `process`。
 
@@ -254,7 +261,7 @@ use app\http\controller\IndexController;
 | Service | `app/service/` | `Service` | 无（默认 `use Instance`） |
 | Dao | `app/dao/[模块]/` | `Dao` | `mon\thinkORM\Dao` + `use Instance` |
 | Validate | `app/validate/[模块]/` | `Validate` | `mon\util\Validate` |
-| Enum | `app/contract/enum/` | `Enum` | 原生 `enum`（`: string` / `: int`） |
+| Enum | `app/contract/enum/` | `Enum` | 纯 `enum`（**不声明** backing type）+ `implements app\contract\interface\EnumTransform`（`value()` / `text()`） |
 | 业务异常 | `app/contract/exception/` | `Exception` | 内置异常或 `mon\http\exception\BusinessException` |
 | 接口契约 | `app/contract/interface/[模块]/` | 无强制 | `interface` |
 | 定时任务 | `app/crontab/` | `Task` | 无（入口方法固定 `handler()`） |
@@ -278,7 +285,7 @@ app/service/OrderDao.php                     // ❌ Dao 错放到 service 目录
 | ③ 禁止静态属性存请求状态 | `self::$count++` 这类写法在常驻内存中跨请求残留 | 数据错乱，多 Worker 状态不一致 |
 | ④ 回调必须 try-catch | `onMessage` / `onConnect` 等回调方法外层**必须**包 `try-catch(\Throwable $e)` | 单个请求异常导致整个 Worker 退出 |
 | ⑤ 禁止修改超全局变量 | 禁止 `$GLOBALS[...]`、禁止运行时 `define()` 覆盖已有常量 | 进程内全局污染，难以排查 |
-| ⑥ 禁止定义 onWorkerStop 方法 | 框架会在进程**启动时**同步调用同名方法（详见规则 9），清理逻辑必须走 `$worker->onWorkerStop` 闭包 | Timer 刚注册即被删除，进程静默失效 |
+| ⑥ 关闭钩子只绑一次 | 类上的 `onWorkerStop()` 方法会被 `Gaia::bindWorker()` 在 `onWorkerStart` 之后绑定为关闭回调；若同时在 `onWorkerStart` 里赋值 `$worker->onWorkerStop` 闭包，方法会**覆盖**闭包，二者只能选一种 | 清理逻辑不执行 / 重复清理 |
 
 > ⚠️ **属性声明陷阱**：`gaia\Process::$processConfig`、`mon\console\Command::$defaultName / $defaultDescription / $defaultGroup` 在父类中均为**无类型**声明。子类必须同样无类型声明（`protected static $processConfig = [...]`），**加 `array` / `string` 类型会直接 Fatal Error**（`Type of ... must not be defined (as in class ...)`）。
 
@@ -303,7 +310,7 @@ class WorkerProcess extends Process
             RedisService::instance()->ping();
         });
 
-        // ✅ 关闭钩子必须这样注册（禁止定义 onWorkerStop 方法，见规则 9）
+        // ✅ 关闭钩子：在此注册闭包（也可改为类上定义 onWorkerStop 方法，二选一）
         $worker->onWorkerStop = function (Worker $worker) {
             foreach ($this->timerIds as $timerId) {
                 Timer::del($timerId);
@@ -324,7 +331,7 @@ public function onMessage($connection, $data): void
         $result = RedisService::instance()->get('key');
         $connection->send($result);
     } catch (\Throwable $e) {
-        Logger::error('onMessage 处理失败', ['data' => $data, 'error' => $e->getMessage()]);
+        Logger::instance()->channel()->error('onMessage 处理失败, data=' . json_encode($data) . ', error=' . $e->getMessage());
         $connection->close();
     }
 }
@@ -410,7 +417,7 @@ public function lock(string $uid, string $logic_id): array
 try { $this->lock(); } catch (Throwable $e) { /* 什么都不做 */ }
 
 // ❌ 反例 2：只日志不 throw
-try { $this->lock(); } catch (Throwable $e) { Logger::error('加锁失败'); }
+try { $this->lock(); } catch (Throwable $e) { Logger::instance()->channel()->error('加锁失败, lock_key=' . $lock_key); }
 
 // ❌ 反例 3：异常消息无上下文
 throw new RuntimeException('error');
@@ -421,13 +428,15 @@ throw new RuntimeException('error');
 统一使用 `mon\log\Logger`，**禁止**用 `echo` / `file_put_contents` / `error_log` 写业务日志。
 
 ```php
-// ✅ 正例
+// ✅ 正例：与仓库现有业务代码一致（channel() 不传参走默认通道，上下文用字符串拼接）
 use mon\log\Logger;
 
-Logger::info('Redis连接成功', ['host' => '127.0.0.1', 'port' => 6379]);
-Logger::error('加锁失败', ['lock_key' => $lock_key]);
-Logger::warning('连接已存在', ['key' => $key]);
-Logger::debug('tryExecCommand', ['config' => $config]);
+Logger::instance()->channel()->info('Redis连接成功, host=' . $host . ', port=' . $port);
+Logger::instance()->channel()->error('加锁失败, lock_key=' . $lock_key);
+Logger::instance()->channel()->warning('连接已存在, key=' . $key);
+Logger::instance()->channel()->debug('tryExecCommand, config=' . json_encode($config));
+
+// ⚠️ 静态代理 Logger::info('msg', ['k' => 'v']) 框架可用（__callStatic），但项目内统一用上面的写法，勿混用
 
 // ❌ 反例
 file_put_contents(RUNTIME_PATH . '/log/error.log', $e->getMessage(), FILE_APPEND);
@@ -449,9 +458,8 @@ echo 'error: ' . $e->getMessage();
 
 ### 规则 9：进程关闭钩子与资源清理【强制】
 
-> ⚠️ **框架陷阱（重要）**：gaia-framework 1.2.x 中，Process 类的 `onWorkerStop()` 方法会在进程**启动时**被框架同步立即调用（`Gaia::bindWorker()` 在执行完 `onWorkerStart` 后直接调用它），**它不是进程关闭钩子**。
-> **禁止**在 Process 类中定义 `onWorkerStop()` 方法承载清理逻辑——否则 Timer 刚注册就被删除，进程静默失效且无任何报错。
-> **正确做法**：在 `onWorkerStart()` 中显式注册 `$worker->onWorkerStop` 闭包。框架不会覆盖它，Workerman 进程退出时会真正调用。
+> ✅ **框架行为（gaia-framework 1.2.7 实码，`Gaia::bindWorker()`）**：依次执行「绑定 `onConnect`/`onMessage` 等回调 → 调用 `onWorkerStart()` → 若类上存在 `onWorkerStop()` 方法，则把它绑定为 `$worker->onWorkerStop`」。因此**在 Process 类上定义 `onWorkerStop(Worker $worker): void` 是合法且推荐的写法**，进程退出时会被真正调用，不存在「启动时被同步调用」。
+> ⚠️ **两种写法只能选一种**：类上定义 `onWorkerStop()` 方法，**或** 在 `onWorkerStart()` 里赋值 `$worker->onWorkerStop` 闭包。两者同时存在时，`bindWorker` 的方法绑定会覆盖闭包。
 
 关闭钩子中需要清理的资源：
 
@@ -516,16 +524,16 @@ class QueueConsumerProcess extends Process implements ProcessInterface
      */
     public function onWorkerStart(Worker $worker): void
     {
-        Logger::info('QueueConsumer 进程启动', ['worker_id' => $worker->id]);
+        Logger::instance()->channel()->info('QueueConsumer 进程启动, worker_id=' . $worker->id);
 
         // 注册消费定时器
         $this->timerIds['consume'] = Timer::add(1, function () {
             $this->consume();
         });
 
-        // ✅ 注册真正的进程关闭钩子（框架不会覆盖；Workerman 进程退出时调用）
+        // ✅ 进程关闭钩子：闭包写法（与类上定义 onWorkerStop 方法二选一）
         $worker->onWorkerStop = function (Worker $worker) {
-            Logger::info('QueueConsumer 进程停止', ['worker_id' => $worker->id]);
+            Logger::instance()->channel()->info('QueueConsumer 进程停止, worker_id=' . $worker->id);
 
             // 清理 Timer
             foreach ($this->timerIds as $timerId) {
@@ -537,7 +545,7 @@ class QueueConsumerProcess extends Process implements ProcessInterface
             try {
                 RedisService::instance()->close();
             } catch (\Throwable $e) {
-                Logger::warning('Redis 关闭异常', ['error' => $e->getMessage()]);
+                Logger::instance()->channel()->warning('Redis 关闭异常, error=' . $e->getMessage());
             }
         };
     }
@@ -552,10 +560,10 @@ class QueueConsumerProcess extends Process implements ProcessInterface
         try {
             $task = RedisService::instance()->lPop('task:queue');
             if ($task) {
-                Logger::info('任务处理完成', ['task' => $task]);
+                Logger::instance()->channel()->info('任务处理完成, task=' . $task);
             }
         } catch (\Throwable $e) {
-            Logger::error('消费失败', ['error' => $e->getMessage()]);
+            Logger::instance()->channel()->error('消费失败, error=' . $e->getMessage());
         }
     }
 }
@@ -578,409 +586,44 @@ class QueueConsumerProcess extends Process implements ProcessInterface
 3. **发布会覆盖**：`vendor:publish` 为**强制覆盖**（`$overwrite = true`）。提醒用户：插件升级后重新发布会覆盖已修改的 `config/`、`support/`、`app/` 文件。
 4. **进程统一注册**：插件进程优先注册到 `AppCommand::$process`，由 `php gaia app` 统一管理；仅「独立部署/独立伸缩」场景才用插件自带的 `bin/xxx.php`。**同一进程不要两处都启动**，否则端口冲突。
 5. **插件代码同样受常驻内存红线约束**：`ORM::register(true)`、`CacheService` 保活、`gaia-queue` 消费进程内部都会注册 `Timer`，自定义 Process 中如调用它们，仍需在 `$worker->onWorkerStop` 闭包中做清理。
-6. **消费者/任务类必须 try-catch**：`gaia\queue\ConsumerInterface::consume()`、`app\crontab\*Task::handler()` 内部**必须**捕获 `\Throwable` 并用 `Logger` 记录，异常外抛会导致消费进程/调度进程异常。
+6. **消费者/任务类禁止吞异常**：`consume()` / `handler()` 不要 try-catch 后返回字符串——框架已兜住异常（`QueueClient` 按 `max_attempts` 重试、crontab `Task` 记录异常），吞掉会把失败伪装成成功。失败三分法：成功返字符串；临时失败（超时、SMTP 拒收）让异常自然外抛；永久失败（参数非法、模板缺失）先记 error 日志再 `throw new \Workerman\RedisQueue\UnretryableException(...)`。消息体只传业务 ID，消费必须幂等。
 7. **命名空间来自 composer**：`vendor:publish` 的参数 = 插件 `composer.json` 中 `autoload.psr-4` 的 key（去掉尾部反斜杠），例如 `mon\http`、`gaia\queue`。不确定时读插件包的 `src/Install.php` 顶部 `namespace`。
 
 ---
 
-## 🧱 标准骨架代码
-
-### HTTP Controller 骨架
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace app\http\controller\{{MODULE}};
-
-use mon\http\Request;
-use support\http\Controller;
-use app\service\{{NAME}}Service;
-
-/**
- * {{DESC}} 控制器
- *
- * @author Mon <985558837@qq.com>
- * @version 1.0.0 {{DATE}}
- */
-class {{NAME}}Controller extends Controller
-{
-    /**
-     * 列表
-     *
-     * @param Request $request 请求实例
-     * @return \mon\http\Response
-     */
-    public function index(Request $request)
-    {
-        $data = $request->json();
-        $result = {{NAME}}Service::instance()->getList($data);
-
-        return $this->success('ok', $result);
-    }
-
-    /**
-     * 详情（路由参数按名称注入）
-     *
-     * @param Request $request 请求实例
-     * @param string $id 记录ID
-     * @return \mon\http\Response
-     */
-    public function detail(Request $request, string $id)
-    {
-        $info = {{NAME}}Service::instance()->getInfo((int) $id);
-
-        return $this->success('ok', $info);
-    }
-}
-```
-
-> 控制器基类 `support\http\Controller` 提供：`$this->success($msg, $data)` / `$this->error($msg)` /
-> `$this->text()` / `$this->json()` / `$this->file()` / `$this->download()` / `$this->fetch()` / `$this->validate()`。
-> 路由参数按**参数名**注入，类型化对象参数由容器解析。
-
-### 路由定义骨架
-
-```php
-<?php
-/*
-|--------------------------------------------------------------------------
-| 定义 {{DESC}} 路由
-|--------------------------------------------------------------------------
-*/
-
-declare(strict_types=1);
-
-use mon\http\Route;
-use app\http\controller\{{MODULE}}\{{NAME}}Controller;
-
-Route::instance()->group('/{{PREFIX}}', function (Route $route) {
-    $route->get('', [{{NAME}}Controller::class, 'index'])->name('{{PREFIX}}.index');
-    $route->get('/detail/{id}', [{{NAME}}Controller::class, 'detail'])->name('{{PREFIX}}.detail');
-});
-```
-
-### Dao 骨架
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace app\dao\{{MODULE}};
-
-use mon\thinkORM\Dao;
-use mon\util\Instance;
-use app\validate\{{MODULE}}\{{NAME}}Validate;
-
-/**
- * {{DESC}} 数据访问对象
- *
- * @author Mon <985558837@qq.com>
- * @version 1.0.0 {{DATE}}
- */
-class {{NAME}}Dao extends Dao
-{
-    use Instance;
-
-    /**
-     * 操作表名（不含前缀）
-     *
-     * @var string
-     */
-    protected $table = '{{TABLE}}';
-
-    /**
-     * 自动写入时间戳
-     *
-     * @var boolean
-     */
-    protected $autoWriteTimestamp = true;
-
-    /**
-     * 验证器
-     *
-     * @var string
-     */
-    protected $validate = {{NAME}}Validate::class;
-
-    /**
-     * 查询条件构造（列表/导出复用）
-     *
-     * @param array $data 筛选条件
-     * @return \mon\thinkORM\extend\Query
-     */
-    public function queryScope(array $data = [])
-    {
-        $query = $this->db();
-        if (isset($data['id']) && $this->validate()->int($data['id'])) {
-            $query->where('id', intval($data['id']));
-        }
-        if (isset($data['status']) && $this->validate()->int($data['status'])) {
-            $query->where('status', intval($data['status']));
-        }
-
-        return $query->order('id', 'desc');
-    }
-}
-```
-
-### Validate 骨架
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace app\validate\{{MODULE}};
-
-use mon\util\Validate;
-
-/**
- * {{DESC}} 验证器
- *
- * @author Mon <985558837@qq.com>
- * @version 1.0.0 {{DATE}}
- */
-class {{NAME}}Validate extends Validate
-{
-    /**
-     * 验证规则
-     *
-     * @var array
-     */
-    public $rule = [
-        'id'     => ['required', 'id'],
-        'name'   => ['required', 'str', 'length:1,50'],
-        'status' => ['required', 'in:0,1'],
-    ];
-
-    /**
-     * 错误提示
-     *
-     * @var array
-     */
-    public $message = [
-        'id'     => '参数异常',
-        'name'   => '名称格式错误',
-        'status' => '状态值错误',
-    ];
-
-    /**
-     * 验证场景
-     *
-     * @var array
-     */
-    public $scope = [
-        'add'  => ['name', 'status'],
-        'edit' => ['id', 'name', 'status'],
-    ];
-}
-```
-
-### Enum 骨架
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace app\contract\enum;
-
-/**
- * {{DESC}} 枚举
- *
- * @author Mon <985558837@qq.com>
- * @version 1.0.0 {{DATE}}
- */
-enum {{NAME}}Enum: int
-{
-    /** 禁用 */
-    case Status_Disable = 0;
-
-    /** 启用 */
-    case Status_Enable = 1;
-
-    /**
-     * 获取文本描述
-     *
-     * @return string
-     */
-    public function text(): string
-    {
-        return match ($this) {
-            self::Status_Disable => '禁用',
-            self::Status_Enable  => '启用',
-        };
-    }
-}
-```
-
-### Service 骨架
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace app\service;
-
-use mon\util\Instance;
-use mon\env\Config;
-
-/**
- * {{NAME}}Service 一句话描述
- *
- * @author Mon <985558837@qq.com>
- * @version 1.0.0 {{DATE}}
- */
-class {{NAME}}Service
-{
-    use Instance;
-
-    /**
-     * 配置信息
-     *
-     * @var array
-     */
-    protected array $config = [];
-
-    /**
-     * 构造方法（protected，禁止外部 new）
-     */
-    protected function __construct()
-    {
-        $this->config = array_merge($this->config, Config::instance()->get('{{CONFIG_KEY}}', []));
-    }
-
-    /**
-     * 示例业务方法
-     *
-     * @param string $param
-     * @return array
-     * @throws \RuntimeException
-     */
-    public function doSomething(string $param): array
-    {
-        // 业务逻辑...
-        return ['param' => $param];
-    }
-}
-```
-
-**调用方式**：`{{NAME}}Service::instance()->doSomething('test');`
-
-### Process 骨架
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace app\process;
-
-use gaia\Process;
-use Workerman\Worker;
-use Workerman\Timer;
-use gaia\interfaces\ProcessInterface;
-use mon\log\Logger;
-
-/**
- * {{NAME}} 进程
- *
- * @author Mon <985558837@qq.com>
- * @version 1.0.0 {{DATE}}
- */
-class {{NAME}}Process extends Process implements ProcessInterface
-{
-    /**
-     * 进程配置（必须无类型声明，与父类 gaia\Process 保持一致，加 array 会 Fatal Error）
-     *
-     * @var array
-     */
-    protected static $processConfig = [
-        'listen'     => '{{LISTEN}}',       // 必填！如 'tcp://0.0.0.0:8000' 或 'tcp://0.0.0.0:0'（内部进程）
-        'context'    => [],
-        'count'      => 1,                  // 进程数，建议 CPU 核数
-        'transport'  => 'tcp',
-        'user'       => '',
-        'group'      => '',
-        'reusePort'  => false,
-        'reloadable' => true,
-    ];
-
-    /**
-     * Timer ID 映射
-     *
-     * @var array<string, integer>
-     */
-    protected array $timerIds = [];
-
-    public function onWorkerStart(Worker $worker): void
-    {
-        Logger::info('{{NAME}} 进程启动', ['worker_id' => $worker->id]);
-
-        // TODO: 注册 Timer 等初始化
-        // $this->timerIds['xxx'] = Timer::add(1, function () { ... });
-
-        // ✅ 进程关闭钩子必须在此注册（禁止定义 onWorkerStop 方法，框架启动时会立即调用同名方法）
-        $worker->onWorkerStop = function (Worker $worker) {
-            Logger::info('{{NAME}} 进程停止', ['worker_id' => $worker->id]);
-            // TODO: 清理 Timer、关闭长连接
-            foreach ($this->timerIds as $timerId) {
-                Timer::del($timerId);
-            }
-            $this->timerIds = [];
-        };
-    }
-}
-```
-
-### Command 骨架
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace app\command;
-
-use mon\console\Input;
-use mon\console\Output;
-use mon\console\Command;
-
-/**
- * {{NAME}} 指令
- *
- * @author Mon <985558837@qq.com>
- * @version 1.0.0 {{DATE}}
- */
-class {{NAME}}Command extends Command
-{
-    // ⚠️ 必须无类型！父类 mon\console\Command 的同名属性均为无类型声明，加 string 会 Fatal Error
-    protected static $defaultName = '{{DEFAULT_NAME}}';
-    protected static $defaultDescription = '{{DESCRIPTION}}';
-    protected static $defaultGroup = 'app';
-
-    public function execute(Input $input, Output $output): int
-    {
-        // ✅ 委托给 Service，不要直接写业务逻辑
-        return $output->write('Done.');
-    }
-}
-```
-
-### Config 骨架
-
-```php
-<?php
-declare(strict_types=1);
-
-return [
-    // {{配置描述}}
-    'default' => [
-        '{{KEY}}' => '{{VALUE}}',
-    ],
-];
-```
+## 🧱 标准骨架代码（唯一事实源：assets/）
+
+**骨架代码只维护一份**，全部放在 [assets/](assets/) 目录，本文档不再复制代码。生成代码时先读对应模板，替换占位符（`{{NAME}}` `{{MODULE}}` `{{DESC}}` `{{DATE}}` `{{TABLE}}` `{{LISTEN}}` `{{PREFIX}}` `{{ENTITY}}` `{{CONFIG_KEY}}` 等）后落位。
+
+| 场景 | 模板 | 落位 |
+|------|------|------|
+| HTTP 控制器 | [assets/http-controller.php](assets/http-controller.php) | `app/http/controller/[端]/[模块]/XxxController.php` |
+| 路由定义 | [assets/route-file.php](assets/route-file.php) | `app/http/routes/[端].php`（端内模块子文件亦可） |
+| HTTP 中间件 | [assets/http-middleware.php](assets/http-middleware.php) | `app/http/middleware/[端]/XxxMiddleware.php` |
+| Dao | [assets/dao.php](assets/dao.php) | `app/dao/[模块]/XxxDao.php` |
+| Validate | [assets/validate.php](assets/validate.php) | `app/validate/[模块]/XxxValidate.php` |
+| 枚举 | [assets/enum.php](assets/enum.php) | `app/contract/enum/XxxEnum.php` |
+| Service | [assets/service-skeleton.php](assets/service-skeleton.php) | `app/service/XxxService.php` |
+| 队列消费者 | [assets/queue-consumer.php](assets/queue-consumer.php) | `app/queue/XxxQueue.php` |
+| 定时任务 | [assets/crontab-task.php](assets/crontab-task.php) | `app/crontab/XxxTask.php` |
+| Process（纯进程） | [assets/process-skeleton.php](assets/process-skeleton.php) | `app/process/XxxProcess.php` → 注册 `AppCommand::$process` |
+| Process（集成插件能力） | [assets/process-plugin.php](assets/process-plugin.php) | 同上，含 `ORM::register(true)` 等初始化 |
+| Command | [assets/command-skeleton.php](assets/command-skeleton.php) | `app/command/XxxCommand.php` |
+| Config | [assets/config-skeleton.php](assets/config-skeleton.php) | `config/[插件]/xxx.php`（插件配置优先 `vendor:publish` 发布） |
+
+**模板之外的硬约束**（模板里已体现的以模板为准）：
+
+- **Controller**：继承 `support\http\Controller`，基类提供 `success($msg, $data)` / `error($msg)` / `text()` / `json()` / `file()` / `download()` / `fetch()` / `validate()`；路由参数按**参数名**注入，类型化对象参数由容器解析。
+- **路由**：禁止写进 `support/http/Route.php`（该文件只做 `Route::load(APP_PATH . '/http/routes')`）；端内按模块拆子文件时由端路由文件自行加载；分组、中间件与 RBAC 写法以具体项目为准（项目内的路由分组/鉴权细则由其项目 skill 约定）。
+- **Dao**：`$table` 不含前缀，`$connection` 留空走默认连接，`$allow` 限定可写字段；`use Instance`，对外 `XxxDao::instance()`。
+- **Validate**：规则名取自 `mon\util\Validate`（`required` / `isset` / `id` / `int` / `num` / `str` / `money` / `maxLength:N` / `min:N` / `max:N` / `in:0,1` / `array` / `arrayCheck:required,id` / `bool` / `date` / `day`）；`length:N` 是**定长**校验，不要写 `length:1,50`；场景名统一 `{动作}_{实体}`。
+- **Enum**：纯 `enum`（不声明 `: int` / `: string`），实现 `EnumTransform`，取值走 `value()`、文案走 `text()`；`use` 引入 `InvalidArgumentException` 与 `app\contract\interface\EnumTransform`。
+- **Service**：**优先** `use Instance`（不强制），构造函数 `protected`；调用 `XxxService::instance()->xxx()`。
+- **Process**：`$processConfig` **必须无类型**（父类 `gaia\Process` 无类型，加 `array` 会 Fatal Error），`listen` 必填（内部进程用 `tcp://0.0.0.0:0`）；清理逻辑写在类上 `onWorkerStop()` 方法 **或** `onWorkerStart` 中注册的 `$worker->onWorkerStop` 闭包（二选一，勿混用）；Timer 必须保存 ID 并 `Timer::del`；进程必须注册到 `AppCommand::$process`。
+- **Command**：`$defaultName` / `$defaultDescription` / `$defaultGroup` **必须无类型**（父类 `mon\console\Command` 均无类型）；`execute()` 内业务委托 Service。
+- **日志**：统一 `Logger::instance()->channel()->info('msg' . $ctx)`，禁止 `Logger::info()` 静态式、`echo`、`file_put_contents`。
+
+> 模板自检：`php skills/gaia/scripts/test-templates.php`（替换占位符后逐个 `php -l`）。
 
 ---
 
@@ -988,10 +631,12 @@ return [
 
 | 场景 | Linux | Windows |
 |------|-------|---------|
-| 启动方式 | `php gaia app` 直接 `Worker::runAll()` | Gaia 自动生成 `runtime/gaia/windows/start_*.php` 并通过 `proc_open` 管理 |
+| 启动方式 | `php gaia app start`（前台）/ `php gaia app start -d`（守护） | **只能** `php gaia app`：不支持 `start`/`stop`/`reload`/`status`，启动即 `Gaia::runWin()` 用 `proc_open` 拉起 `runtime/gaia/windows/start_*.php` |
+| 热重载 | `php gaia app reload`（改代码后必须执行） | **自动**：`runWin()` 每秒调 `Monitor::checkAllFilesChange()`，`.php` 变更且 `php -l` 通过就 `taskkill /F /T /PID` 后重启子进程，无需手动 reload |
+| 停止 | `php gaia app stop` | **`Ctrl+C`** 结束前台进程（没有 stop 指令） |
 | 守护进程 | 支持 `-d` 参数 daemon 模式 | 不支持 `-d`，Windows 下为前台运行（可借助 WinSW/NSSM 注册为系统服务） |
 | 路径分隔符 | 直接 `/` | **必须**用 `DIRECTORY_SEPARATOR`，禁止硬编码 `/` 或 `\` |
-| 进程管理 | `posix_kill` / `Worker::stopAll()` | `proc_terminate` / `taskkill` |
+| 进程管理 | `posix_kill` / `Worker::stopAll()` | `proc_open` + `taskkill /F /T /PID` |
 
 ---
 
@@ -1003,23 +648,23 @@ return [
 
 - [ ] 所有业务文件都在 `app/` 下，未在 `support/` 写业务代码
 - [ ] 文件落位符合「目录结构 / 落位决策表」（Controller、Dao、Validate、Enum、Exception 各归其位）
-- [ ] 命名空间与目录层级完全一致（含模块子目录，如 `app\dao\wms\`）
-- [ ] 依赖方向单向：`controller → service → dao → Db`，未出现反向或同层循环依赖
+- [ ] 命名空间与目录层级完全一致（含模块子目录，如 `app\dao\[模块]\`）
+- [ ] 依赖方向无反向：controller 可直连 service / dao / model；dao 不依赖 service，service 不依赖 http/* 与 process
 - [ ] 路由写在 `app/http/routes/*.php`，未写进 `support/http/Route.php`
 - [ ] `Dao` / `Validate` / `Enum` 等按模块放在对应子目录
 
 **基础规范**：
 
 - [ ] 每个新文件都有 `declare(strict_types=1);`
-- [ ] Service 类使用 `use Instance` 单例 trait（或有明确理由不用）
+- [ ] Service 类优先使用 `use Instance` 单例 trait（不强制，未使用需能说明理由）
 - [ ] Dao 类使用 `use Instance`，对外通过 `XxxDao::instance()` 调用
 - [ ] Process 类的 `$processConfig` 为**无类型**声明，且 `listen` 不为空（内部进程可用 `tcp://0.0.0.0:0`）
 - [ ] Command 的 `$defaultName` / `$defaultDescription` / `$defaultGroup` 为**无类型**声明（父类均无类型，加类型会 Fatal Error）
-- [ ] Process **未定义** `onWorkerStop()` 方法；关闭清理通过 `onWorkerStart` 中注册 `$worker->onWorkerStop` 闭包实现
+- [ ] 关闭清理写在类上的 `onWorkerStop()` 方法 **或** `onWorkerStart` 中注册的 `$worker->onWorkerStop` 闭包中（二者不混用）；Timer 已 `Timer::del`、长连接已 close
 - [ ] 新进程已在 `AppCommand::$process` 注册（与 `bin/xxx.php` 二选一）
 - [ ] 无静态属性存请求状态
 - [ ] 回调方法（`onMessage` 等）业务逻辑外层有 `try-catch(\Throwable $e)`
-- [ ] 日志用 `Logger::info/error/warning`，没有 `echo` 或 `file_put_contents`
+- [ ] 日志用 `Logger::instance()->channel()->info/error/warning(...)`（字符串拼接上下文），没有 `Logger::info()` 静态式、`echo` 或 `file_put_contents`
 - [ ] 异常消息包含上下文
 - [ ] 运行 `php skills/gaia/scripts/lint.php` 通过
 
@@ -1027,8 +672,9 @@ return [
 
 - [ ] 插件已执行 `composer require` + `php gaia vendor:publish <命名空间>`，配置来自发布文件而非手写
 - [ ] 插件进程只在一处启动（`bin/xxx.php` 或 `AppCommand::$process`，不重复）
-- [ ] 队列消费者实现 `gaia\queue\ConsumerInterface` 且放在 `app/queue/`；`consume()` 内有 `try-catch`
-- [ ] 定时任务类放在 `app/crontab/`，默认入口方法为 `handler()`；`handler()` 内有 `try-catch`
+- [ ] 队列消费者实现 `gaia\queue\ConsumerInterface` 且放在 `app/queue/`，四方法 `connection()`/`queue()`/`describe()`/`consume($data)` 齐全，可选钩子 `onConsumeFailure`/`onConsumeSuccess` 已补业务上下文
+- [ ] 队列失败三分法：成功返字符串、临时失败让异常抛出、永久失败记日志后抛 `UnretryableException`；`consume()` 未 try-catch 吞异常，消费逻辑幂等
+- [ ] 定时任务类放在 `app/crontab/`，入口方法 `handler()`，起止打 `info` 日志；未用 try-catch 吞异常（调度进程已记录）
 - [ ] 常驻内存进程用到 ORM 时调用了 `ORM::register(true)`；用到 HTTP 时注册了 `ORMMiddleware`
 - [ ] 已提醒用户 `vendor:publish` 会覆盖已修改的 `config/` / `support/` / `app/` 文件
 

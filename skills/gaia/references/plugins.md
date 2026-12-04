@@ -419,7 +419,7 @@ class CleanLogTask
             // 业务逻辑
             return 'ok';
         } catch (\Throwable $e) {
-            \mon\log\Logger::error('清理日志失败', ['error' => $e->getMessage()]);
+            \mon\log\Logger::instance()->channel()->error('清理日志失败, error=' . $e->getMessage());
             return $e->getMessage();
         }
     }

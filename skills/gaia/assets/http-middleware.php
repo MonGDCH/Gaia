@@ -30,7 +30,7 @@ class {{NAME}}Middleware implements MiddlewareInterface
         try {
             // TODO: 前置逻辑（鉴权、限流、上下文注入等）
         } catch (\Throwable $e) {
-            Logger::error('{{NAME}} 中间件前置处理失败', ['error' => $e->getMessage()]);
+            Logger::instance()->channel()->error('{{NAME}} 中间件前置处理失败, error=' . $e->getMessage());
 
             return new Response(500, [], 'Server Error');
         }

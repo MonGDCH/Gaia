@@ -28,13 +28,6 @@ class MailerService
     protected $config = [];
 
     /**
-     * 错误信息
-     *
-     * @var mixed
-     */
-    protected $error;
-
-    /**
      * 邮件实例
      *
      * @var PHPMailer
@@ -76,18 +69,6 @@ class MailerService
     public function getConfig(): array
     {
         return $this->config;
-    }
-
-    /**
-     * 获取错误信息
-     *
-     * @return mixed
-     */
-    public function getError()
-    {
-        $error = $this->error;
-        $this->error = null;
-        return $error;
     }
 
     /**

@@ -15,7 +15,7 @@ use gaia\interfaces\ProcessInterface;
  * 使用插件能力的自定义进程模板：
  * 1. onWorkerStart 中完成插件初始化（ORM::register(true) 等）
  * 2. 注册 Timer 后必须保存 ID
- * 3. 清理逻辑写在 $worker->onWorkerStop 闭包中，禁止定义 onWorkerStop 方法
+ * 3. 清理逻辑写在 $worker->onWorkerStop 闭包，或改在类上定义 onWorkerStop() 方法（二选一，勿混用）
  *
  * @author Mon <985558837@qq.com>
  * @version 1.0.0 {{DATE}}
@@ -53,7 +53,7 @@ class {{NAME}}Process extends Process implements ProcessInterface
      */
     public function onWorkerStart(Worker $worker): void
     {
-        Logger::info('{{NAME}} 进程启动', ['worker_id' => $worker->id]);
+        Logger::instance()->channel()->info('{{NAME}} 进程启动, worker_id=' . $worker->id);
 
         // 注册 ORM（常驻内存必须，第二个参数 true 开启长连接心跳保活）
         if (class_exists(\mon\thinkORM\ORM::class)) {
@@ -63,9 +63,9 @@ class {{NAME}}Process extends Process implements ProcessInterface
         // TODO: 注册业务定时器
         // $this->timerIds['worker'] = Timer::add(1, function () { $this->handle(); });
 
-        // ✅ 进程关闭钩子必须在此注册（禁止定义 onWorkerStop 方法）
+        // ✅ 关闭清理：闭包写法（也可改为类上定义 onWorkerStop 方法，二选一）
         $worker->onWorkerStop = function (Worker $worker) {
-            Logger::info('{{NAME}} 进程停止', ['worker_id' => $worker->id]);
+            Logger::instance()->channel()->info('{{NAME}} 进程停止, worker_id=' . $worker->id);
 
             foreach ($this->timerIds as $timerId) {
                 Timer::del($timerId);
@@ -84,7 +84,7 @@ class {{NAME}}Process extends Process implements ProcessInterface
         try {
             // TODO: 业务逻辑，委托给 Service 处理
         } catch (\Throwable $e) {
-            Logger::error('{{NAME}} 处理失败', ['error' => $e->getMessage()]);
+            Logger::instance()->channel()->error('{{NAME}} 处理失败, error=' . $e->getMessage());
         }
     }
 }
