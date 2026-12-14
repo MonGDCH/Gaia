@@ -1,7 +1,4 @@
 <?php
-
-declare(strict_types=1);
-
 /*
 |--------------------------------------------------------------------------
 | 应用公共函数定义文件
@@ -9,6 +6,8 @@ declare(strict_types=1);
 | 定义公用的全局函数
 |
 */
+
+declare(strict_types=1);
 
 if (!function_exists('env')) {
     /**

@@ -4,15 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b728e4bdf7571a6a10c7a3d0c779f3c0",
+    "content-hash": "9cffd323ef1ff2277681c1be9ad6e7ca",
     "packages": [
         {
             "name": "mongdch/gaia-framework",
-            "version": "1.2.7",
+            "version": "1.3.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/MonGDCH/gaia-framework.git",
+                "reference": "5a24632706ffefd49450d3228d4ca4cd53e19602"
+            },
             "dist": {
                 "type": "zip",
-                "url": "https://mirrors.tencent.com/repository/composer/mongdch/gaia-framework/1.2.7/mongdch-gaia-framework-1.2.7.zip",
-                "reference": "abf2b9f25b67b6ce4ac30fdc5bfcfbf1f29d3fbf",
+                "url": "https://api.github.com/repos/MonGDCH/gaia-framework/zipball/5a24632706ffefd49450d3228d4ca4cd53e19602",
+                "reference": "5a24632706ffefd49450d3228d4ca4cd53e19602",
                 "shasum": ""
             },
             "require": {
@@ -20,7 +25,7 @@
                 "mongdch/mon-env": "^1.1",
                 "mongdch/mon-log": "^1.0",
                 "mongdch/mon-util": "^1.5",
-                "php": ">=7.4.0",
+                "php": ">=8.4.0",
                 "workerman/workerman": "^4.1 || ^5.1"
             },
             "type": "library",
@@ -29,6 +34,7 @@
                     "gaia\\": "src/"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -50,9 +56,9 @@
             ],
             "support": {
                 "issues": "https://github.com/MonGDCH/gaia-framework/issues",
-                "source": "https://github.com/MonGDCH/gaia-framework/tree/1.2.7"
+                "source": "https://github.com/MonGDCH/gaia-framework/tree/1.3.0"
             },
-            "time": "2026-11-06T03:06:22+00:00"
+            "time": "2026-12-14T03:53:34+00:00"
         },
         {
             "name": "mongdch/mon-console",
@@ -413,7 +419,7 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=7.4"
+        "php": ">=8.4"
     },
     "platform-dev": {},
     "plugin-api-version": "2.6.0"

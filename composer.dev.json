@@ -19,7 +19,7 @@
         }
     ],
     "require": {
-        "php": ">=7.2.0",
+        "php": ">=8.4",
         "mongdch/gaia-framework": "^1.0"
     },
     "autoload": {

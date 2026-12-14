@@ -1,7 +1,4 @@
 <?php
-
-declare(strict_types=1);
-
 /*
 |--------------------------------------------------------------------------
 | Redis缓存配置文件
@@ -9,6 +6,8 @@ declare(strict_types=1);
 | 定义Redis链接信息
 |
 */
+
+declare(strict_types=1);
 
 return [
     // 链接host

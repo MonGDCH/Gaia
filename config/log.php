@@ -1,7 +1,4 @@
 <?php
-
-declare(strict_types=1);
-
 /*
 |--------------------------------------------------------------------------
 | 日志配置文件
@@ -9,6 +6,8 @@ declare(strict_types=1);
 | 定义日志配置信息
 |
 */
+
+declare(strict_types=1);
 
 use mon\log\format\LineFormat;
 use mon\log\record\FileRecord;

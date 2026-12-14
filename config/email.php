@@ -1,7 +1,4 @@
 <?php
-
-declare(strict_types=1);
-
 /*
 |--------------------------------------------------------------------------
 | Email邮件服务配置文件
@@ -9,6 +6,8 @@ declare(strict_types=1);
 | 定义Email服务信息
 |
 */
+
+declare(strict_types=1);
 
 return [
     // 服务地址
