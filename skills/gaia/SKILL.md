@@ -589,6 +589,47 @@ class QueueConsumerProcess extends Process implements ProcessInterface
 6. **消费者/任务类禁止吞异常**：`consume()` / `handler()` 不要 try-catch 后返回字符串——框架已兜住异常（`QueueClient` 按 `max_attempts` 重试、crontab `Task` 记录异常），吞掉会把失败伪装成成功。失败三分法：成功返字符串；临时失败（超时、SMTP 拒收）让异常自然外抛；永久失败（参数非法、模板缺失）先记 error 日志再 `throw new \Workerman\RedisQueue\UnretryableException(...)`。消息体只传业务 ID，消费必须幂等。
 7. **命名空间来自 composer**：`vendor:publish` 的参数 = 插件 `composer.json` 中 `autoload.psr-4` 的 key（去掉尾部反斜杠），例如 `mon\http`、`gaia\queue`。不确定时读插件包的 `src/Install.php` 顶部 `namespace`。
 
+### 规则 12：代码简洁与可读性【强制】
+
+> 目标：让开发人员一眼看懂代码。**简洁不等于删掉必要校验**，而是不写重复、无效、绕弯的代码。
+
+| 要求 | 禁止 | 推荐 |
+|------|------|------|
+| 不过度验证 | 对已声明 `array` 的参数再判 `!is_array()`；验证器已校验必填/类型/范围后又重复判空/判类型 | 信任参数类型、验证器、Schema 的校验结果 |
+| 精简条件 | `isset($data['x']) && !empty($data['x'])`；恒真/不可达分支 | `!empty($data['x'])`（`0` 合法时用 `isset`/`array_key_exists`）；删除无效分支 |
+| 不过度封装 | 仅转调下层方法的透传包装；单次调用也强行抽 helper；为假设需求预留抽象 | 无接口契约/横切逻辑时不包装；逻辑重复 ≥2 次再提取公共方法 |
+| 消除重复 | 同类字段逐项复制粘贴；同一查询执行两遍 | 数组循环处理同类字段；一次查询复用结果 |
+| 可读性 | 深层嵌套、无意义命名、死代码、注释掉的代码、`$$变量`、`eval` | 早返回、嵌套 ≤3 层、方法建议 ≤80 行、命名直白、注释解释「为什么」 |
+| 配置约定 | 业务代码硬编码配置值，或反复质疑配置值 | 走项目统一配置入口，配置值以 `config/` 与 `.env` 为准，调整前先确认 |
+
+**必须保留的校验**（不属于过度验证）：写入结果/受影响行数校验、事务回滚、并发控制、库存/金额/状态流转/权限等业务不变量、外部输入与系统边界校验。
+
+**正例**：
+
+```php
+// 验证器已校验，直接使用
+$data = $this->validate()->data($data)->scope('add')->checked();
+$price = bcadd((string)$data['price'], '0', 4);
+
+// 重复 ≥2 次的字段组装才抽公共方法
+$updateData[] = ['id' => $id] + $this->buildRow($item, $adminID);
+```
+
+**反例**：
+
+```php
+// ❌ 参数已是 array，is_array 恒真
+if (!is_array($rows)) { throw new BusinessException('导入数据不能为空'); }
+
+// ❌ 仅转调下层方法的透传包装
+protected function isReadonly(string $sql): bool
+{
+    return $this->dbService()->isReadonly($sql);
+}
+```
+
+> 详细规则与正反例见 [references/code-development-spec.md](references/code-development-spec.md) 第 3.8 节。
+
 ---
 
 ## 🧱 标准骨架代码（唯一事实源：assets/）
@@ -666,6 +707,10 @@ class QueueConsumerProcess extends Process implements ProcessInterface
 - [ ] 回调方法（`onMessage` 等）业务逻辑外层有 `try-catch(\Throwable $e)`
 - [ ] 日志用 `Logger::instance()->channel()->info/error/warning(...)`（字符串拼接上下文），没有 `Logger::info()` 静态式、`echo` 或 `file_put_contents`
 - [ ] 异常消息包含上下文
+- [ ] 无对已声明类型、验证器/Schema 已覆盖字段的重复校验；无恒真/不可达分支
+- [ ] 无仅透传下层方法的包装方法；重复 ≥2 次的逻辑已提取公共方法；同一数据未重复查询
+- [ ] 必要的写结果、事务、并发、库存/金额、状态、权限、系统边界校验仍保留
+- [ ] 配置读取走统一入口，未硬编码配置值，未在业务代码中质疑配置值
 - [ ] 运行 `php skills/gaia/scripts/lint.php` 通过
 
 **使用了插件时额外确认**：

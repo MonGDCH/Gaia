@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9cffd323ef1ff2277681c1be9ad6e7ca",
+    "content-hash": "c0fc14006a28b4e89f35c8afc89bd077",
     "packages": [
         {
             "name": "mongdch/gaia-framework",
-            "version": "1.3.0",
+            "version": "1.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MonGDCH/gaia-framework.git",
-                "reference": "5a24632706ffefd49450d3228d4ca4cd53e19602"
+                "reference": "194c97385d49cf7aef94db553bb336fe95e405e2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MonGDCH/gaia-framework/zipball/5a24632706ffefd49450d3228d4ca4cd53e19602",
-                "reference": "5a24632706ffefd49450d3228d4ca4cd53e19602",
+                "url": "https://api.github.com/repos/MonGDCH/gaia-framework/zipball/194c97385d49cf7aef94db553bb336fe95e405e2",
+                "reference": "194c97385d49cf7aef94db553bb336fe95e405e2",
                 "shasum": ""
             },
             "require": {
@@ -56,21 +56,27 @@
             ],
             "support": {
                 "issues": "https://github.com/MonGDCH/gaia-framework/issues",
-                "source": "https://github.com/MonGDCH/gaia-framework/tree/1.3.0"
+                "source": "https://github.com/MonGDCH/gaia-framework/tree/1.3.1"
             },
-            "time": "2026-12-14T03:53:34+00:00"
+            "time": "2026-12-14T06:33:30+00:00",
+            "published-time": "2026-12-14T06:34:02+00:00"
         },
         {
             "name": "mongdch/mon-console",
-            "version": "1.1.8",
+            "version": "1.1.9",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/MonGDCH/mon-console.git",
+                "reference": "eaab12b251e3dfb2249f7b772a2cf522d1df9818"
+            },
             "dist": {
                 "type": "zip",
-                "url": "https://mirrors.tencent.com/repository/composer/mongdch/mon-console/1.1.8/mongdch-mon-console-1.1.8.zip",
-                "reference": "36f982325a09de8375b1e1858d92c4345ae89aad",
+                "url": "https://api.github.com/repos/MonGDCH/mon-console/zipball/eaab12b251e3dfb2249f7b772a2cf522d1df9818",
+                "reference": "eaab12b251e3dfb2249f7b772a2cf522d1df9818",
                 "shasum": ""
             },
             "require": {
-                "php": ">=7.2"
+                "php": ">=8.0"
             },
             "type": "library",
             "autoload": {
@@ -78,6 +84,7 @@
                     "mon\\console\\": "src/"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -95,16 +102,22 @@
             ],
             "support": {
                 "issues": "https://github.com/MonGDCH/mon-console/issues",
-                "source": "https://github.com/MonGDCH/mon-console/tree/1.1.8"
+                "source": "https://github.com/MonGDCH/mon-console/tree/1.1.9"
             },
-            "time": "2026-11-06T01:59:50+00:00"
+            "time": "2026-12-22T09:50:50+00:00",
+            "published-time": "2026-12-22T09:51:12+00:00"
         },
         {
             "name": "mongdch/mon-env",
             "version": "1.1.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/MonGDCH/mon-env.git",
+                "reference": "0aa7e2a48f5738048b222015e6f82593d850964f"
+            },
             "dist": {
                 "type": "zip",
-                "url": "https://mirrors.tencent.com/repository/composer/mongdch/mon-env/1.1.2/mongdch-mon-env-1.1.2.zip",
+                "url": "https://api.github.com/repos/MonGDCH/mon-env/zipball/0aa7e2a48f5738048b222015e6f82593d850964f",
                 "reference": "0aa7e2a48f5738048b222015e6f82593d850964f",
                 "shasum": ""
             },
@@ -117,6 +130,7 @@
                     "mon\\env\\": "src/"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -135,14 +149,20 @@
                 "issues": "https://github.com/MonGDCH/mon-env/issues",
                 "source": "https://github.com/MonGDCH/mon-env/tree/1.1.2"
             },
-            "time": "2023-11-23T09:03:29+00:00"
+            "time": "2023-11-23T09:03:29+00:00",
+            "published-time": "2023-11-23T09:10:11+00:00"
         },
         {
             "name": "mongdch/mon-log",
             "version": "1.1.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/MonGDCH/mon-log.git",
+                "reference": "ccb3812a1e12d207320c93b57da3a953cca8b8ea"
+            },
             "dist": {
                 "type": "zip",
-                "url": "https://mirrors.tencent.com/repository/composer/mongdch/mon-log/1.1.2/mongdch-mon-log-1.1.2.zip",
+                "url": "https://api.github.com/repos/MonGDCH/mon-log/zipball/ccb3812a1e12d207320c93b57da3a953cca8b8ea",
                 "reference": "ccb3812a1e12d207320c93b57da3a953cca8b8ea",
                 "shasum": ""
             },
@@ -156,6 +176,7 @@
                     "mon\\log\\": "src/"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -178,14 +199,20 @@
                 "issues": "https://github.com/MonGDCH/mon-log/issues",
                 "source": "https://github.com/MonGDCH/mon-log/tree/1.1.2"
             },
-            "time": "2026-11-16T01:39:19+00:00"
+            "time": "2026-11-16T01:39:19+00:00",
+            "published-time": "2026-11-16T01:39:44+00:00"
         },
         {
             "name": "mongdch/mon-util",
             "version": "1.7.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/MonGDCH/mon-util.git",
+                "reference": "7317b238522426ba43655b73670b0d4b5d585d79"
+            },
             "dist": {
                 "type": "zip",
-                "url": "https://mirrors.tencent.com/repository/composer/mongdch/mon-util/1.7.2/mongdch-mon-util-1.7.2.zip",
+                "url": "https://api.github.com/repos/MonGDCH/mon-util/zipball/7317b238522426ba43655b73670b0d4b5d585d79",
                 "reference": "7317b238522426ba43655b73670b0d4b5d585d79",
                 "shasum": ""
             },
@@ -202,6 +229,7 @@
                     "mon\\util\\": "src/"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "Apache-2.0"
             ],
@@ -224,14 +252,20 @@
                 "issues": "https://github.com/MonGDCH/mon-util/issues",
                 "source": "https://github.com/MonGDCH/mon-util/tree/1.7.2"
             },
-            "time": "2026-11-21T09:07:24+00:00"
+            "time": "2026-11-21T09:07:24+00:00",
+            "published-time": "2026-11-21T09:07:48+00:00"
         },
         {
             "name": "psr/container",
             "version": "2.0.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/container.git",
+                "reference": "c71ecc56dfe541dbd90c5360474fbc405f8d5963"
+            },
             "dist": {
                 "type": "zip",
-                "url": "https://mirrors.tencent.com/repository/composer/psr/container/2.0.2/psr-container-2.0.2.zip",
+                "url": "https://api.github.com/repos/php-fig/container/zipball/c71ecc56dfe541dbd90c5360474fbc405f8d5963",
                 "reference": "c71ecc56dfe541dbd90c5360474fbc405f8d5963",
                 "shasum": ""
             },
@@ -249,6 +283,7 @@
                     "Psr\\Container\\": "src/"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -271,14 +306,20 @@
                 "issues": "https://github.com/php-fig/container/issues",
                 "source": "https://github.com/php-fig/container/tree/2.0.2"
             },
-            "time": "2021-11-05T16:47:00+00:00"
+            "time": "2021-11-05T16:47:00+00:00",
+            "published-time": "2021-11-05T16:53:27+00:00"
         },
         {
             "name": "psr/log",
             "version": "3.0.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/log.git",
+                "reference": "f16e1d5863e37f8d8c2a01719f5b34baa2b714d3"
+            },
             "dist": {
                 "type": "zip",
-                "url": "https://mirrors.tencent.com/repository/composer/psr/log/3.0.2/psr-log-3.0.2.zip",
+                "url": "https://api.github.com/repos/php-fig/log/zipball/f16e1d5863e37f8d8c2a01719f5b34baa2b714d3",
                 "reference": "f16e1d5863e37f8d8c2a01719f5b34baa2b714d3",
                 "shasum": ""
             },
@@ -296,6 +337,7 @@
                     "Psr\\Log\\": "src"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -315,14 +357,20 @@
             "support": {
                 "source": "https://github.com/php-fig/log/tree/3.0.2"
             },
-            "time": "2024-09-11T13:17:53+00:00"
+            "time": "2024-09-11T13:17:53+00:00",
+            "published-time": "2024-09-11T13:21:14+00:00"
         },
         {
             "name": "workerman/coroutine",
             "version": "v1.1.7",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/workerman-php/coroutine.git",
+                "reference": "68a905d50f7ec1efcedc1ec317a75dcc3dea3f0f"
+            },
             "dist": {
                 "type": "zip",
-                "url": "https://mirrors.tencent.com/repository/composer/workerman/coroutine/v1.1.7/workerman-coroutine-v1.1.7.zip",
+                "url": "https://api.github.com/repos/workerman-php/coroutine/zipball/68a905d50f7ec1efcedc1ec317a75dcc3dea3f0f",
                 "reference": "68a905d50f7ec1efcedc1ec317a75dcc3dea3f0f",
                 "shasum": ""
             },
@@ -341,6 +389,7 @@
                     "Workerman\\Coroutine\\": "src"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -349,14 +398,20 @@
                 "issues": "https://github.com/workerman-php/coroutine/issues",
                 "source": "https://github.com/workerman-php/coroutine/tree/v1.1.7"
             },
-            "time": "2026-10-24T05:06:43+00:00"
+            "time": "2026-10-24T05:06:43+00:00",
+            "published-time": "2026-10-25T02:55:21+00:00"
         },
         {
             "name": "workerman/workerman",
             "version": "v5.2.4",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/walkor/workerman.git",
+                "reference": "4c817dec82c9ea223879b019600db58f62199abc"
+            },
             "dist": {
                 "type": "zip",
-                "url": "https://mirrors.tencent.com/repository/composer/workerman/workerman/v5.2.4/workerman-workerman-v5.2.4.zip",
+                "url": "https://api.github.com/repos/walkor/workerman/zipball/4c817dec82c9ea223879b019600db58f62199abc",
                 "reference": "4c817dec82c9ea223879b019600db58f62199abc",
                 "shasum": ""
             },
@@ -383,6 +438,7 @@
                     "Workerman\\": "src"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -409,7 +465,18 @@
                 "source": "https://github.com/walkor/workerman",
                 "wiki": "https://www.workerman.net/doc/workerman/"
             },
-            "time": "2026-11-13T11:24:29+00:00"
+            "funding": [
+                {
+                    "url": "https://opencollective.com/workerman",
+                    "type": "open_collective"
+                },
+                {
+                    "url": "https://www.patreon.com/walkor",
+                    "type": "patreon"
+                }
+            ],
+            "time": "2026-11-13T11:24:29+00:00",
+            "published-time": "2026-11-13T12:04:14+00:00"
         }
     ],
     "packages-dev": [],
@@ -422,5 +489,5 @@
         "php": ">=8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }
