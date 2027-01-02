@@ -58,6 +58,11 @@ class Plugin
      */
     public static function register()
     {
+        // TypePHP 编译模式：使用构建期生成的插件清单，避免目录扫描
+        if (class_exists(\gaia\typephp\compiled\registry\CompiledPlugins::class)) {
+            \gaia\typephp\compiled\registry\CompiledPlugins::register();
+            return;
+        }
         // 扫描 support 一级目录，兼容 phar:// 路径（glob 对 phar 流支持不完整）
         $dirs = @scandir(SUPPORT_PATH);
         if (!is_array($dirs)) {
@@ -205,6 +210,12 @@ class Plugin
      */
     protected static function init()
     {
+        // 优先加载新版引导脚本 bootstrap/constants.php，兼容旧项目 support/bootstrap.php
+        $root = defined('GAIA_ROOT') ? GAIA_ROOT : dirname(__DIR__);
+        if (is_file($root . '/bootstrap/constants.php')) {
+            require_once $root . '/bootstrap/constants.php';
+            return;
+        }
         require_once __DIR__ . '/bootstrap.php';
     }
 }

@@ -10,7 +10,7 @@
  * - 命名空间与目录是否匹配（app/ 目录下）
  * - Service 类是否使用 Instance trait（推荐项，仅告警不阻断）
  * - Process 类 $processConfig 是否存在、是否误加类型、listen 是否为空
- * - Command/Process 的 $defaultName 等静态属性是否误加类型（父类均无类型）
+ * - Process 的 $processConfig 是否误加类型；Command 的 $default* 是否声明为 protected static mixed
  * - Process 的 onWorkerStop 用法是否正确（类上方法或 onWorkerStart 中闭包，二选一）
  * - Process 是否已在 AppCommand 注册
  * - 是否修改 $GLOBALS（常驻内存红线）
@@ -199,10 +199,15 @@ foreach (iteratePhpFiles($rootPath . DIRECTORY_SEPARATOR . 'app') as $file) {
         $errors++;
     }
 
-    // 父类 mon\console\Command 的 $default* 属性均无类型，子类加类型会 Fatal Error
-    if (preg_match('/static\s+(string|int|bool|array)\s+\$default(Name|Description|Group)\b/', $content)) {
-        echo "  ❌ Typed \$default* property (parent mon\\console\\Command is untyped, Fatal Error): $relPath" . PHP_EOL;
-        $errors++;
+    // 父类 mon\console\Command 的 $default* 属性为 protected static mixed，子类必须声明 mixed（兼容 TypePHP）
+    if (preg_match_all('/protected\s+static\s+([^\s]+\s+)?\$default(Name|Description|Group)\b/', $content, $defaultMatches, PREG_SET_ORDER)) {
+        foreach ($defaultMatches as $match) {
+            $type = trim((string) ($match[1] ?? ''));
+            if ($type !== 'mixed') {
+                echo "  ❌ \$default* property must be 'protected static mixed' (found '" . ($type === '' ? 'untyped' : $type) . "'): $relPath" . PHP_EOL;
+                $errors++;
+            }
+        }
     }
 
     // Timer 泄漏风险：有 Timer::add 但全文件无 Timer::del

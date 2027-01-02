@@ -1,4 +1,5 @@
 /vendor/
 /build/
+typephp.yml
 .env
 .codebuddy

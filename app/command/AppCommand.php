@@ -24,21 +24,21 @@ class AppCommand extends Command
      *
      * @var string
      */
-    protected static $defaultName = 'app';
+    protected static mixed $defaultName = 'app';
 
     /**
      * 指令描述
      *
      * @var string
      */
-    protected static $defaultDescription = 'Start the App service.';
+    protected static mixed $defaultDescription = 'Start the App service.';
 
     /**
      * 指令分组
      *
      * @var string
      */
-    protected static $defaultGroup = 'app';
+    protected static mixed $defaultGroup = 'app';
 
     /**
      * 应用名称

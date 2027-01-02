@@ -287,7 +287,7 @@ app/service/OrderDao.php                     // ❌ Dao 错放到 service 目录
 | ⑤ 禁止修改超全局变量 | 禁止 `$GLOBALS[...]`、禁止运行时 `define()` 覆盖已有常量 | 进程内全局污染，难以排查 |
 | ⑥ 关闭钩子只绑一次 | 类上的 `onWorkerStop()` 方法会被 `Gaia::bindWorker()` 在 `onWorkerStart` 之后绑定为关闭回调；若同时在 `onWorkerStart` 里赋值 `$worker->onWorkerStop` 闭包，方法会**覆盖**闭包，二者只能选一种 | 清理逻辑不执行 / 重复清理 |
 
-> ⚠️ **属性声明陷阱**：`gaia\Process::$processConfig`、`mon\console\Command::$defaultName / $defaultDescription / $defaultGroup` 在父类中均为**无类型**声明。子类必须同样无类型声明（`protected static $processConfig = [...]`），**加 `array` / `string` 类型会直接 Fatal Error**（`Type of ... must not be defined (as in class ...)`）。
+> ⚠️ **属性声明陷阱**：`gaia\Process::$processConfig` 在父类中为**无类型**声明，子类必须同样无类型（`protected static $processConfig = [...]`）；`mon\console\Command::$defaultName / $defaultDescription / $defaultGroup` 在父类中为 `protected static mixed`，子类必须声明为 `protected static mixed`（未声明类型或声明 `string` 均会 Fatal Error）。
 
 **红线 ① 正确示例**：
 
@@ -661,7 +661,7 @@ protected function isReadonly(string $sql): bool
 - **Enum**：纯 `enum`（不声明 `: int` / `: string`），实现 `EnumTransform`，取值走 `value()`、文案走 `text()`；`use` 引入 `InvalidArgumentException` 与 `app\contract\interface\EnumTransform`。
 - **Service**：**优先** `use Instance`（不强制），构造函数 `protected`；调用 `XxxService::instance()->xxx()`。
 - **Process**：`$processConfig` **必须无类型**（父类 `gaia\Process` 无类型，加 `array` 会 Fatal Error），`listen` 必填（内部进程用 `tcp://0.0.0.0:0`）；清理逻辑写在类上 `onWorkerStop()` 方法 **或** `onWorkerStart` 中注册的 `$worker->onWorkerStop` 闭包（二选一，勿混用）；Timer 必须保存 ID 并 `Timer::del`；进程必须注册到 `AppCommand::$process`。
-- **Command**：`$defaultName` / `$defaultDescription` / `$defaultGroup` **必须无类型**（父类 `mon\console\Command` 均无类型）；`execute()` 内业务委托 Service。
+- **Command**：`$defaultName` / `$defaultDescription` / `$defaultGroup` **必须声明为 `protected static mixed`**（父类 `mon\console\Command` 为 `mixed`，未声明类型或加 `string` 会 Fatal Error，同时兼容 TypePHP 编译）；`execute()` 内业务委托 Service。
 - **日志**：统一 `Logger::instance()->channel()->info('msg' . $ctx)`，禁止 `Logger::info()` 静态式、`echo`、`file_put_contents`。
 
 > 模板自检：`php skills/gaia/scripts/test-templates.php`（替换占位符后逐个 `php -l`）。
@@ -700,7 +700,7 @@ protected function isReadonly(string $sql): bool
 - [ ] Service 类优先使用 `use Instance` 单例 trait（不强制，未使用需能说明理由）
 - [ ] Dao 类使用 `use Instance`，对外通过 `XxxDao::instance()` 调用
 - [ ] Process 类的 `$processConfig` 为**无类型**声明，且 `listen` 不为空（内部进程可用 `tcp://0.0.0.0:0`）
-- [ ] Command 的 `$defaultName` / `$defaultDescription` / `$defaultGroup` 为**无类型**声明（父类均无类型，加类型会 Fatal Error）
+- [ ] Command 的 `$defaultName` / `$defaultDescription` / `$defaultGroup` 为 **`protected static mixed`** 声明（父类为 `mixed`，兼容 TypePHP 编译）
 - [ ] 关闭清理写在类上的 `onWorkerStop()` 方法 **或** `onWorkerStart` 中注册的 `$worker->onWorkerStop` 闭包中（二者不混用）；Timer 已 `Timer::del`、长连接已 close
 - [ ] 新进程已在 `AppCommand::$process` 注册（与 `bin/xxx.php` 二选一）
 - [ ] 无静态属性存请求状态

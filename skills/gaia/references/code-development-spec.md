@@ -200,9 +200,9 @@ class Worker extends Process implements ProcessInterface
 ```php
 class AppCommand extends Command
 {
-    // ⚠️ 父类 mon\console\Command 的 $default* 属性均无类型，子类加 string 会 Fatal Error
-    protected static $defaultName = 'app';
-    protected static $defaultDescription = 'Start the App service.';
+    // ⚠️ 父类 mon\console\Command 的 $default* 属性为 protected static mixed，子类必须声明 mixed（兼容 TypePHP）
+    protected static mixed $defaultName = 'app';
+    protected static mixed $defaultDescription = 'Start the App service.';
 
     // ↓↓↓ 核心：在这里注册所有要启动的进程 ↓↓↓
     protected $process = [
@@ -633,9 +633,9 @@ use mon\console\Command;
 
 class AppCommand extends Command
 {
-    // ⚠️ 父类 mon\console\Command 的 $default* 属性均无类型，子类加 string 会 Fatal Error
-    protected static $defaultName = 'app';
-    protected static $defaultDescription = 'Start the App service.';
+    // ⚠️ 父类 mon\console\Command 的 $default* 属性为 protected static mixed，子类必须声明 mixed（兼容 TypePHP）
+    protected static mixed $defaultName = 'app';
+    protected static mixed $defaultDescription = 'Start the App service.';
 
     public function execute(Input $input, Output $output)
     {
@@ -1416,7 +1416,7 @@ main ─────────────────────────
 - [ ] 关闭清理写在类上的 `onWorkerStop()` 方法或 `onWorkerStart` 中的 `$worker->onWorkerStop` 闭包（二者不混用）
 - [ ] 新增 Process 类已在 `AppCommand::$process` 数组中注册（否则 `php gaia app` 不会启动它）
 - [ ] 未同时用 `bin/xxx.php` 启动同一个进程（避免端口冲突）
-- [ ] Command 类的 `$defaultName` / `$defaultDescription` / `$defaultGroup` 为无类型声明（父类均无类型）
+- [ ] Command 类的 `$defaultName` / `$defaultDescription` / `$defaultGroup` 为 `protected static mixed` 声明（父类为 mixed，兼容 TypePHP 编译）
 - [ ] 新增 Command 类已被 Gaia 自动加载（`php gaia` 指令列表中可见）
 - [ ] Command 类在 `app/command/` 下，继承 `mon\console\Command`，类名以 `Command` 结尾
 - [ ] Command 未直接写业务逻辑，委托给 Service

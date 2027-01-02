@@ -34,10 +34,12 @@ composer create-project mongdch/gaia
 
 | 源文件 | 目标路径 | 说明 |
 | --- | --- | --- |
-| `gaia` | `gaia` | 控制台入口脚本 |
-| `support/app.php` | `config/app.php` | 应用默认配置 |
-| `support/bootstrap.php` | `support/bootstrap.php` | 路径常量与错误级别定义 |
-| `support/Plugin.php` | `support/Plugin.php` | 插件安装驱动 |
+| `gaia` | `gaia` | 控制台入口脚本（含 `GAIA_ROOT` 定义） |
+| `support/app.php` | `config/app.php` | 应用默认配置（含 `typephp` 配置段） |
+| `support/constants.php` | `bootstrap/constants.php` | 路径常量与运行环境配置（基于 `GAIA_ROOT`） |
+| `support/Plugin.php` | `support/Plugin.php` | 插件安装驱动（兼容编译模式插件清单） |
+
+> TypePHP 编译产物部署时只保留 `bootstrap/`、`config/`、`vendor/`、`public/`、`runtime/`、`.env`，详见 `gaia-framework` 的 README「TypePHP AOT 编译」章节。
 
 ## 快速开始
 
@@ -167,25 +169,26 @@ php gaia app                # 前台启动，Ctrl+C 停止，改代码由 Monito
 ├── app/                # 业务代码（命名空间前缀 app\）
 │   ├── command/        # 自定义指令，*Command.php
 │   ├── process/        # 自定义进程类
-│   ├── service/        # 业务服务层，*Service.php
-│   └── helpers.php     # 全局助手函数（autoload files，谨慎新增）
+│   └── service/        # 业务服务层，*Service.php
 ├── bin/                # 进程启动入口（make:bin 生成，独立部署用）
-├── build/              # 打包产物
-├── config/             # 配置目录
+├── bootstrap/          # 框架引导脚本：constants.php（路径常量）、helpers.php（全局助手函数）
+├── build/              # 打包与 TypePHP 构建产物
+├── config/             # 配置目录（项目专有 TypePHP 覆盖可放 config/typephp.php）
 ├── runtime/            # 运行时文件（pid、日志、缓存、Windows 进程文件等）
-├── support/            # 扩展支持库与插件目录
+├── support/            # 插件与扩展支持库目录
 ├── gaia                # 控制台入口
 └── composer.json
 ```
 
 ### 路径常量
 
-由 [support/bootstrap.php](file:///d:/mon/Gaia/support/bootstrap.php) 定义，可在任意位置使用：
+由 [bootstrap/constants.php](file:///d:/mon/Gaia/bootstrap/constants.php) 定义，可在任意位置使用：
 
 | 常量 | 指向 | 说明 |
 | --- | --- | --- |
-| `BASE_PATH` | 项目根目录 | phar 环境下指向 phar 内部 |
-| `ROOT_PATH` | 项目根目录 | phar 环境下指向 phar 所在目录 |
+| `GAIA_ROOT` | 项目部署根目录 | 开发环境为项目根目录；TypePHP 编译产物由入口脚本或环境变量指定 |
+| `BASE_PATH` | `GAIA_ROOT` | phar 环境下指向 phar 内部 |
+| `ROOT_PATH` | `GAIA_ROOT` | phar 环境下指向 phar 所在目录 |
 | `APP_PATH` | `BASE_PATH/app` | 业务代码 |
 | `SUPPORT_PATH` | `BASE_PATH/support` | 扩展支持库与插件 |
 | `CONFIG_PATH` | `BASE_PATH/config` | 配置文件 |
@@ -344,11 +347,14 @@ class IndexController extends Controller
 | `make:bin <name>...` | 生成进程启动入口到 `bin/<name>.php` |
 | `build:phar` | 将项目打包为 phar（需 `phar.readonly=0`） |
 | `build:bin [php版本]` | 基于 workerman 微型 PHP 生成独立二进制 |
+| `build:typephp` | TypePHP AOT 一键构建（生成清单 → 校验 → vendor 闭包 → 生成配置 → tpc 编译） |
+| `typephp:generate` | 生成 TypePHP 视图/路由/命令/插件/队列/MCP 清单 |
+| `typephp:check` | 校验 TypePHP 生成物与源码一致性（CI 门禁） |
 | `vendor:publish <namespace>` | 执行扩展包的 `Install::publish()` 发布操作 |
 
 `make:*` 指令支持一次传入多个名称，已存在的文件会跳过。自定义指令放置于 `app/command/`（由 `COMMAND_PATH` 定义），框架会自动加载。
 
-> 最新版核心库额外提供 `build:sfx`（StaticPHP 单文件）与 `build:doctor`（构建环境体检）。本项目当前安装的框架版本尚未注册这两个指令，可执行 `php gaia` 确认实际可用指令。
+> TypePHP 构建需额外安装 `tpc` 工具链（`build:typephp --doctor` 体检）；生成器/校验/编译封装由 `gaia-framework` 提供，详细配置、选项与部署说明见核心库 README「TypePHP AOT 编译」章节。
 
 ---
 
@@ -1246,6 +1252,23 @@ php -d phar.readonly=0 ./gaia build:sfx --target=windows-x64 --entry=bin/http.ph
 ### 构建体检（build:doctor）
 
 `build:doctor` 检查 PHP/平台、phar/zlib/openssl/curl 扩展、`phar.readonly`、构建与缓存目录权限、workerman 运行扩展等；支持 `--preset=craft --fix`。存在 `FAIL` 项时返回非 0 退出码。
+
+### TypePHP AOT 编译（build:typephp）
+
+```bash
+# 环境体检
+php gaia build:typephp --doctor
+
+# 一键构建：生成清单 → 校验 → vendor 闭包 → 生成 typephp.yml → 预处理 → tpc 编译
+php gaia build:typephp
+
+# 可选：同时组装部署目录（二进制 + bootstrap/config/vendor/public/.env.example/runtime）
+php gaia build:typephp --package
+```
+
+- 生成清单/校验：`php gaia typephp:generate`、`php gaia typephp:check`
+- 默认 `--sapi cli` 需在 Linux/macOS 构建并依赖外部 `tpc` 工具链；配置位于 `config/app.php` 的 `typephp` 段，项目专有覆盖放 `config/typephp.php`
+- 详细配置项、扩展列表、PECL redis 版本与部署说明见 `gaia-framework` 的 README「TypePHP AOT 编译」章节
 
 ## 注意事项
 

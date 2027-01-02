@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "mongdch/gaia-framework",
-            "version": "1.3.1",
+            "version": "1.3.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MonGDCH/gaia-framework.git",
-                "reference": "194c97385d49cf7aef94db553bb336fe95e405e2"
+                "reference": "46a0b08b47beb0958b57064fd37c37083c1a944f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MonGDCH/gaia-framework/zipball/194c97385d49cf7aef94db553bb336fe95e405e2",
-                "reference": "194c97385d49cf7aef94db553bb336fe95e405e2",
+                "url": "https://api.github.com/repos/MonGDCH/gaia-framework/zipball/46a0b08b47beb0958b57064fd37c37083c1a944f",
+                "reference": "46a0b08b47beb0958b57064fd37c37083c1a944f",
                 "shasum": ""
             },
             "require": {
@@ -56,23 +56,23 @@
             ],
             "support": {
                 "issues": "https://github.com/MonGDCH/gaia-framework/issues",
-                "source": "https://github.com/MonGDCH/gaia-framework/tree/1.3.1"
+                "source": "https://github.com/MonGDCH/gaia-framework/tree/1.3.3"
             },
-            "time": "2026-12-14T06:33:30+00:00",
-            "published-time": "2026-12-14T06:34:02+00:00"
+            "time": "2027-01-02T07:57:05+00:00",
+            "published-time": "2027-01-02T07:58:15+00:00"
         },
         {
             "name": "mongdch/mon-console",
-            "version": "1.1.9",
+            "version": "1.1.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MonGDCH/mon-console.git",
-                "reference": "eaab12b251e3dfb2249f7b772a2cf522d1df9818"
+                "reference": "0490a3ddf1e60cbfbb0a3717eb74e0a87ea220e2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MonGDCH/mon-console/zipball/eaab12b251e3dfb2249f7b772a2cf522d1df9818",
-                "reference": "eaab12b251e3dfb2249f7b772a2cf522d1df9818",
+                "url": "https://api.github.com/repos/MonGDCH/mon-console/zipball/0490a3ddf1e60cbfbb0a3717eb74e0a87ea220e2",
+                "reference": "0490a3ddf1e60cbfbb0a3717eb74e0a87ea220e2",
                 "shasum": ""
             },
             "require": {
@@ -102,10 +102,10 @@
             ],
             "support": {
                 "issues": "https://github.com/MonGDCH/mon-console/issues",
-                "source": "https://github.com/MonGDCH/mon-console/tree/1.1.9"
+                "source": "https://github.com/MonGDCH/mon-console/tree/1.1.10"
             },
-            "time": "2026-12-22T09:50:50+00:00",
-            "published-time": "2026-12-22T09:51:12+00:00"
+            "time": "2027-01-02T03:24:37+00:00",
+            "published-time": "2027-01-02T03:25:02+00:00"
         },
         {
             "name": "mongdch/mon-env",
@@ -154,16 +154,16 @@
         },
         {
             "name": "mongdch/mon-log",
-            "version": "1.1.2",
+            "version": "1.1.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MonGDCH/mon-log.git",
-                "reference": "ccb3812a1e12d207320c93b57da3a953cca8b8ea"
+                "reference": "9fbaa715c412ad65145cc93ffa26d8741a439c8b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MonGDCH/mon-log/zipball/ccb3812a1e12d207320c93b57da3a953cca8b8ea",
-                "reference": "ccb3812a1e12d207320c93b57da3a953cca8b8ea",
+                "url": "https://api.github.com/repos/MonGDCH/mon-log/zipball/9fbaa715c412ad65145cc93ffa26d8741a439c8b",
+                "reference": "9fbaa715c412ad65145cc93ffa26d8741a439c8b",
                 "shasum": ""
             },
             "require": {
@@ -197,23 +197,23 @@
             ],
             "support": {
                 "issues": "https://github.com/MonGDCH/mon-log/issues",
-                "source": "https://github.com/MonGDCH/mon-log/tree/1.1.2"
+                "source": "https://github.com/MonGDCH/mon-log/tree/1.1.3"
             },
-            "time": "2026-11-16T01:39:19+00:00",
-            "published-time": "2026-11-16T01:39:44+00:00"
+            "time": "2026-12-28T01:18:56+00:00",
+            "published-time": "2026-12-28T01:19:23+00:00"
         },
         {
             "name": "mongdch/mon-util",
-            "version": "1.7.2",
+            "version": "1.7.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MonGDCH/mon-util.git",
-                "reference": "7317b238522426ba43655b73670b0d4b5d585d79"
+                "reference": "e07fc4e2571bf43619b245bdea02c5445a7a1991"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MonGDCH/mon-util/zipball/7317b238522426ba43655b73670b0d4b5d585d79",
-                "reference": "7317b238522426ba43655b73670b0d4b5d585d79",
+                "url": "https://api.github.com/repos/MonGDCH/mon-util/zipball/e07fc4e2571bf43619b245bdea02c5445a7a1991",
+                "reference": "e07fc4e2571bf43619b245bdea02c5445a7a1991",
                 "shasum": ""
             },
             "require": {
@@ -250,10 +250,10 @@
             ],
             "support": {
                 "issues": "https://github.com/MonGDCH/mon-util/issues",
-                "source": "https://github.com/MonGDCH/mon-util/tree/1.7.2"
+                "source": "https://github.com/MonGDCH/mon-util/tree/1.7.3"
             },
-            "time": "2026-11-21T09:07:24+00:00",
-            "published-time": "2026-11-21T09:07:48+00:00"
+            "time": "2027-01-02T05:34:20+00:00",
+            "published-time": "2027-01-02T05:35:02+00:00"
         },
         {
             "name": "psr/container",

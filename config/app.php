@@ -55,6 +55,98 @@ return [
         // 发送停止命令后，多少秒内程序没有停止，则强制停止
         'stop_timeout'      => 2
     ],
+    // TypePHP 编译配置（可通过 config/typephp.php 覆盖项目专有配置）
+    'typephp' => [
+        // 产物名称，空则使用项目目录名
+        'name'              => '',
+        // 编译模式：bin | lib（按 tpc 支持范围）
+        'mode'              => 'bin',
+        // 产物版本号
+        'version'           => '1.0.0',
+        // 编译 SAPI：cli 需要 Linux/macOS；embed 可在 Windows 本地验证
+        'sapi'              => 'cli',
+        // 目标 PHP 版本，留空自动使用当前 PHP 版本（PHP_MAJOR_VERSION.PHP_MINOR_VERSION）；跨版本构建时填写，如 8.4 / 8.5
+        'php_version'       => '',
+        // 编译入口，空则由框架自动生成 build/typephp-entry.php
+        'entry'             => '',
+        // 生成的编译配置文件（相对项目根目录）
+        'yml'               => 'typephp.yml',
+        // 生成物目录（视图/路由/registry/manifest）
+        'out_dir'           => 'build/typephp',
+        // tpc 编译中间目录
+        'build_dir'         => 'build/typephp-build',
+        // 最终二进制路径，空则为 build/typephp-out/{name}
+        'output'            => '',
+        // AOT 编译源码目录（相对项目根目录）
+        'sources'           => ['app', 'support', 'build/typephp'],
+        // 额外忽略路径（相对项目根目录）
+        'ignore'            => [],
+        // 视图模板配置
+        'views'             => [
+            'path'       => 'app/http/view',
+            'extensions' => ['html', 'vue'],
+            'functions'  => ['route'],
+        ],
+        // 路由定义文件（存在时自动生成编译路由表）
+        'routes'            => [
+            'file' => 'support/http/Route.php',
+        ],
+        // 命令清单排除的构建期命令类
+        'commands'          => [
+            'exclude' => [],
+        ],
+        // 插件清单开关
+        'plugins'           => [
+            'enabled' => true,
+        ],
+        // 队列消费者清单开关（null 自动检测）
+        'queue'             => [
+            'enabled' => null,
+        ],
+        // 可选采集器配置，例如 MCP 工具：dir / namespace / interface / registry
+        'mcp'               => [],
+        // tpc 可执行文件路径或命令名
+        'tpc'               => 'tpc',
+        // PHP 运行时根目录（libphp.so 所在路径）
+        'php_home'          => '',
+        // PHPX 根目录（libphpx.so 所在路径）
+        'phpx_home'         => '',
+        // 并行编译任务数
+        'jobs'              => 8,
+        // PECL redis 版本（php-builder 需要）
+        'pecl_redis_version' => '6.4.0',
+        // 是否跳过 PECL redis 自动预处理
+        'skip_redis_prepare' => false,
+        // 私有运行时扩展列表
+        'extensions'        => [
+            'bcmath',
+            'ctype',
+            'curl',
+            'dom',
+            'fileinfo',
+            'filter',
+            'iconv',
+            'json',
+            'mbstring',
+            'openssl',
+            'pcntl',
+            'pdo',
+            'pdo_mysql',
+            'pdo_sqlite',
+            'phar',
+            'posix',
+            'session',
+            'simplexml',
+            'sockets',
+            'tokenizer',
+            'xml',
+            'xmlreader',
+            'xmlwriter',
+            'zlib',
+            'gd',
+            'redis'
+        ],
+    ],
     // phar包配置
     'phar' => [
         // 打包生成phar包路径

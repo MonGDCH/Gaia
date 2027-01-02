@@ -15,10 +15,10 @@ use mon\console\Command;
  */
 class {{NAME}}Command extends Command
 {
-    // ⚠️ 必须无类型！父类 mon\console\Command 的同名属性均为无类型声明，加 string 会 Fatal Error
-    protected static $defaultName = '{{DEFAULT_NAME}}';
-    protected static $defaultDescription = '{{DESCRIPTION}}';
-    protected static $defaultGroup = 'app';
+    // 父类 mon\console\Command 同名属性为 protected static mixed，子类必须同样声明 mixed（兼容 TypePHP 编译）
+    protected static mixed $defaultName = '{{DEFAULT_NAME}}';
+    protected static mixed $defaultDescription = '{{DESCRIPTION}}';
+    protected static mixed $defaultGroup = 'app';
 
     /**
      * 执行指令
